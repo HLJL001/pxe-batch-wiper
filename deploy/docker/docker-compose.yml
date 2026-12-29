@@ -1,0 +1,47 @@
+# ==============================================================================
+# PRD V0.3 Control Layer & Management Console Stack (PostgreSQL 16 + FastAPI + React)
+# 生产部署建议：仅监听 127.0.0.1:8000，由宿主机 Debian Nginx 按双网口 (WIPE/BIZ) 分别反代
+# ==============================================================================
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pxe_batch_wiper
+      POSTGRES_USER: wipe_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_ME_STRONG_PASSWORD}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wipe_user -d pxe_batch_wiper"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  control-api:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://wipe_user:${POSTGRES_PASSWORD:-CHANGE_ME_STRONG_PASSWORD}@postgres:5432/pxe_batch_wiper
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-CHANGE_ME_GENERATE_64_HEX_BYTES}
+      AUTH_SIGNING_PRIVATE_KEY_PATH: /etc/pxe-batch-wiper/pki/auth-signing.key.pem
+      AUTH_SIGNING_PUBLIC_KEY_PATH: /etc/pxe-batch-wiper/pki/auth-signing.pub.pem
+      MAX_CONCURRENT_DEVICES: ${MAX_CONCURRENT_DEVICES:-24}
+      AUTH_TOKEN_TTL_SECONDS: ${AUTH_TOKEN_TTL_SECONDS:-600}
+      REQUIRE_SEPARATE_REVIEWER_AND_APPROVER: "true"
+      ARCHIVE_ROOT: /var/lib/pxe-batch-wiper/archive
+      STATIC_WEB_DIR: /opt/pxe-batch-wiper/web/dist
+    volumes:
+      - worm_archive:/var/lib/pxe-batch-wiper/archive
+      - ${PKI_HOST_DIR:-/etc/pxe-batch-wiper/pki}:/etc/pxe-batch-wiper/pki:ro
+
+volumes:
+  pg_data:
+  worm_archive:

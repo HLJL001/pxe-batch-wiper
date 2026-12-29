@@ -1,0 +1,81 @@
+{
+  "report": {
+    "agent_version": "0.3.0-m3",
+    "approver_username": "app_wang",
+    "asset_tag": "IT-PC-2026-0088",
+    "client_time_utc": "2026-12-29T13:29:46.329600+00:00",
+    "disk_model": "SAMSUNG MZVL2512HCJQ",
+    "disk_serial": "S64GNE0R801234",
+    "disk_size_bytes": 512110190592,
+    "disk_transport": "nvme",
+    "disposition": "ELIGIBLE_FOR_REUSE_APPROVAL",
+    "duration_seconds": 0.000363,
+    "execution_result": "SUCCEEDED",
+    "failure_reason": "",
+    "finished_at_utc": "2026-12-29T13:29:46.329530+00:00",
+    "machine_model": "Lenovo ThinkCentre P900c",
+    "machine_serial": "PC0X9P900C01",
+    "media_type": "NVME_SSD",
+    "operator_username": "ops_zhang",
+    "raw_log_id": "rpt-20261229-d669acaf18/task-74e02c33bfa2_sub-243b6da2a902_S64GNE0R801234.log",
+    "raw_log_sha256": "c80336754c52cf87421d99af1beeb8808cbd6d7a05df334082b963401c8be6fd",
+    "report_id": "rpt-20261229-d669acaf18",
+    "reviewer_username": "rev_li",
+    "server_archived_at_utc": "2026-12-29T13:29:46.340848+00:00",
+    "shredos_version": "ShredOS-2026-zh-cn",
+    "started_at_utc": "2026-12-29T13:29:46.329167+00:00",
+    "subtask_id": "sub-243b6da2a902",
+    "task_id": "task-74e02c33bfa2",
+    "tool_version": "nvme version 2.8",
+    "verification": {
+      "checks": [
+        {
+          "check_name": "raw_log_presence",
+          "detail": "已采集原始擦除日志 (440 chars)",
+          "passed": true
+        },
+        {
+          "check_name": "tool_exit_code",
+          "detail": "擦除工具返回退出码 0",
+          "passed": true
+        },
+        {
+          "check_name": "raw_log_error_scan",
+          "detail": "原始日志无致命报错标记",
+          "passed": true
+        },
+        {
+          "check_name": "nvme_sanitize_log",
+          "detail": "NVMe sanitize-log 确认完成 (sstat=0x1, sprog=65535)",
+          "passed": true
+        },
+        {
+          "check_name": "sampled_sector_read",
+          "detail": "头/中/尾 3 处 4KiB 抽样只读验证通过，无 MBR/GPT/文件系统残留 (method=NVME_SANITIZE_CRYPTO, zero_samples=3/3, ff_samples=0/3)",
+          "passed": true
+        }
+      ],
+      "failure_reason": "",
+      "verification_type": "NVME_SANITIZE_LOG+SAMPLE_READ",
+      "verified": true
+    },
+    "verification_passed": true,
+    "wipe_method": "NVME_SANITIZE_CRYPTO",
+    "wipe_parameters": {
+      "action": "sanitize",
+      "device": "/dev/nvme0n1",
+      "mode": "crypto_erase",
+      "sanact": 4,
+      "tool": "nvme-cli"
+    }
+  },
+  "integrity": {
+    "report_sha256": "7a269953183bbd18c47827279657415cd7d2cb66d5a47e8adeb0b23c70738d86",
+    "raw_log_id": "rpt-20261229-d669acaf18/task-74e02c33bfa2_sub-243b6da2a902_S64GNE0R801234.log",
+    "raw_log_sha256": "c80336754c52cf87421d99af1beeb8808cbd6d7a05df334082b963401c8be6fd",
+    "algorithm": "Ed25519",
+    "signature": "Ky82lVGJ4lC_NyzR5bkmaqnhq9jn_Dhtrsm8eA4oiZL9wodCQBPlq_q1uzU3ZW-SkuUQf_BcsuQCf6QMSukRCw==",
+    "signature_verified": true,
+    "quarantined": false
+  }
+}

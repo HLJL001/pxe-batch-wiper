@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily 02:30 UTC Backup Timer for PXE Batch Data Wiping Platform
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

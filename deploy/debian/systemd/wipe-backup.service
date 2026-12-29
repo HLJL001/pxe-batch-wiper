@@ -1,0 +1,7 @@
+[Unit]
+Description=PXE Batch Data Wiping Platform — Daily 3-Year Archive & DB Backup
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/pxe-batch-wiper/.env
+ExecStart=/opt/pxe-batch-wiper/deploy/backup/backup_archive_and_db.sh

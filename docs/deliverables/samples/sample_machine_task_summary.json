@@ -1,0 +1,194 @@
+{
+  "task_id": "task-74e02c33bfa2",
+  "device_id": "dev-b795dd6e4eb7",
+  "machine_serial": "PC0X9P900C01",
+  "product_name": "ThinkCentre P900c",
+  "primary_mac": "52:54:00:90:0c:01",
+  "asset_tag": "IT-PC-2026-0088",
+  "disposal_basis": "OA-DISP-2026-0412 报废资产处置审批单",
+  "status": "SUCCEEDED",
+  "reviewed_by": "rev_li",
+  "approved_by": "app_wang",
+  "subtasks": [
+    {
+      "subtask_id": "sub-243b6da2a902",
+      "device_path": "/dev/nvme0n1",
+      "serial": "S64GNE0R801234",
+      "model": "SAMSUNG MZVL2512HCJQ",
+      "media_type": "NVME_SSD",
+      "precheck_status": "ELIGIBLE",
+      "recommended_method": "NVME_SANITIZE_CRYPTO",
+      "authorized_method": "NVME_SANITIZE_CRYPTO",
+      "expected_disposition": "ELIGIBLE_FOR_REUSE_APPROVAL",
+      "status": "SUCCEEDED",
+      "progress_percent": 100.0,
+      "failure_reason": ""
+    },
+    {
+      "subtask_id": "sub-4c22c51f6894",
+      "device_path": "/dev/sda",
+      "serial": "ZN1A2B3C",
+      "model": "ST1000DM010-2EP102",
+      "media_type": "SATA_HDD",
+      "precheck_status": "ELIGIBLE",
+      "recommended_method": "NWIPE_DOD_SHORT",
+      "authorized_method": "NWIPE_DOD_SHORT",
+      "expected_disposition": "SEAL_AND_DESTROY",
+      "status": "SUCCEEDED",
+      "progress_percent": 100.0,
+      "failure_reason": ""
+    }
+  ],
+  "transitions": [
+    {
+      "entity_type": "MACHINE",
+      "subtask_id": "",
+      "from_status": "REGISTERING",
+      "to_status": "PENDING_REVIEW",
+      "actor": "agent:PC0X9P900C01",
+      "source": "AGENT",
+      "reason": "完成只读硬件盘点与擦除能力预检测，进入待复核/人工处理队列（默认不擦除）",
+      "created_at": "2026-12-29T13:29:45.433290"
+    },
+    {
+      "entity_type": "DISK",
+      "subtask_id": "sub-243b6da2a902",
+      "from_status": "PENDING_CHECK",
+      "to_status": "PENDING_AUTH",
+      "actor": "rev_li",
+      "source": "API",
+      "reason": "复核通过，等待授权管理员审批",
+      "created_at": "2026-12-29T13:29:45.951659"
+    },
+    {
+      "entity_type": "DISK",
+      "subtask_id": "sub-4c22c51f6894",
+      "from_status": "PENDING_CHECK",
+      "to_status": "PENDING_AUTH",
+      "actor": "rev_li",
+      "source": "API",
+      "reason": "复核通过，等待授权管理员审批",
+      "created_at": "2026-12-29T13:29:45.954637"
+    },
+    {
+      "entity_type": "MACHINE",
+      "subtask_id": "",
+      "from_status": "PENDING_REVIEW",
+      "to_status": "PENDING_AUTH",
+      "actor": "rev_li",
+      "source": "API",
+      "reason": "复核通过 (依据: OA-DISP-2026-0412 报废资产处置审批单)",
+      "created_at": "2026-12-29T13:29:45.955567"
+    },
+    {
+      "entity_type": "DISK",
+      "subtask_id": "sub-243b6da2a902",
+      "from_status": "PENDING_AUTH",
+      "to_status": "AUTHORIZED",
+      "actor": "app_wang",
+      "source": "API",
+      "reason": "已签发一次性授权令牌 (NVME_SANITIZE_CRYPTO, TTL=600s)",
+      "created_at": "2026-12-29T13:29:46.207305"
+    },
+    {
+      "entity_type": "DISK",
+      "subtask_id": "sub-4c22c51f6894",
+      "from_status": "PENDING_AUTH",
+      "to_status": "AUTHORIZED",
+      "actor": "app_wang",
+      "source": "API",
+      "reason": "已签发一次性授权令牌 (NWIPE_DOD_SHORT, TTL=600s)",
+      "created_at": "2026-12-29T13:29:46.209692"
+    },
+    {
+      "entity_type": "MACHINE",
+      "subtask_id": "",
+      "from_status": "PENDING_AUTH",
+      "to_status": "AUTHORIZED",
+      "actor": "app_wang",
+      "source": "API",
+      "reason": "已对 2 块目标硬盘签发一次性授权 (批准按公司安全策略执行双盘擦除)",
+      "created_at": "2026-12-29T13:29:46.211851"
+    },
+    {
+      "entity_type": "DISK",
+      "subtask_id": "sub-243b6da2a902",
+      "from_status": "AUTHORIZED",
+      "to_status": "WIPING",
+      "actor": "agent:PC0X9P900C01",
+      "source": "AGENT",
+      "reason": "一次性授权校验通过并核销，放行擦除执行",
+      "created_at": "2026-12-29T13:29:46.309159"
+    },
+    {
+      "entity_type": "MACHINE",
+      "subtask_id": "",
+      "from_status": "AUTHORIZED",
+      "to_status": "EXECUTING",
+      "actor": "agent:PC0X9P900C01",
+      "source": "SYSTEM",
+      "reason": "硬盘 S64GNE0R801234 已通过执行前双重校验",
+      "created_at": "2026-12-29T13:29:46.310273"
+    },
+    {
+      "entity_type": "DISK",
+      "subtask_id": "sub-243b6da2a902",
+      "from_status": "WIPING",
+      "to_status": "SUCCEEDED",
+      "actor": "agent:PC0X9P900C01",
+      "source": "AGENT",
+      "reason": "报告 rpt-20261229-d669acaf18 已签名归档 (SUCCEEDED)",
+      "created_at": "2026-12-29T13:29:46.351724"
+    },
+    {
+      "entity_type": "MACHINE",
+      "subtask_id": "",
+      "from_status": "EXECUTING",
+      "to_status": "AUTHORIZED",
+      "actor": "agent:PC0X9P900C01",
+      "source": "SYSTEM",
+      "reason": "硬盘 S64GNE0R801234 归档完成，整机状态计算为 AUTHORIZED",
+      "created_at": "2026-12-29T13:29:46.352794"
+    },
+    {
+      "entity_type": "DISK",
+      "subtask_id": "sub-4c22c51f6894",
+      "from_status": "AUTHORIZED",
+      "to_status": "WIPING",
+      "actor": "agent:PC0X9P900C01",
+      "source": "AGENT",
+      "reason": "一次性授权校验通过并核销，放行擦除执行",
+      "created_at": "2026-12-29T13:29:46.387662"
+    },
+    {
+      "entity_type": "MACHINE",
+      "subtask_id": "",
+      "from_status": "AUTHORIZED",
+      "to_status": "EXECUTING",
+      "actor": "agent:PC0X9P900C01",
+      "source": "SYSTEM",
+      "reason": "硬盘 ZN1A2B3C 已通过执行前双重校验",
+      "created_at": "2026-12-29T13:29:46.388828"
+    },
+    {
+      "entity_type": "DISK",
+      "subtask_id": "sub-4c22c51f6894",
+      "from_status": "WIPING",
+      "to_status": "SUCCEEDED",
+      "actor": "agent:PC0X9P900C01",
+      "source": "AGENT",
+      "reason": "报告 rpt-20261229-7e1ecf847e 已签名归档 (SUCCEEDED)",
+      "created_at": "2026-12-29T13:29:46.424280"
+    },
+    {
+      "entity_type": "MACHINE",
+      "subtask_id": "",
+      "from_status": "EXECUTING",
+      "to_status": "SUCCEEDED",
+      "actor": "agent:PC0X9P900C01",
+      "source": "SYSTEM",
+      "reason": "硬盘 ZN1A2B3C 归档完成，整机状态计算为 SUCCEEDED",
+      "created_at": "2026-12-29T13:29:46.425250"
+    }
+  ]
+}

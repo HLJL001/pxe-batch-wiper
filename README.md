@@ -34,23 +34,31 @@ pxe-batch-wiper/
 | **M4 擦除执行与报告归档** | F04, F05, F08, F09, F17, F18, F21 | 仅凭 `VerifiedExecutionPermit` 触发的 `RealWipeExecutor`（HDD `nwipe dodshort` / NVMe `sanitize` & `format` / SATA `hdparm` + 受控 Frozen 处理）；多维独立结果验证（绝不单凭退出码 0 判成功）；本地断网暂存与幂等重传；服务端 WORM 只读归档 + Ed25519 签章 + 哈希异常隔离与 `CRITICAL` 告警 + PDF/JSON/CSV 导出 + 受控重试 + 全盘归档成功方允许关机 |
 | **M5 管理平台与实时看板** | F06, F10, F19, F20, F23–F27 | `WS /api/v1/ws/dashboard` 实时推送；可配置并发调度队列（默认 24 台、暂停/恢复、槽位释放自动晋升）；批量授权容错下发；机型兼容性数据库；镜像版本审批回滚；告警确认；统计分析与设备历史追溯；OA/运维平台出站推送接口；React 19 + TypeScript 企业级管控看板 |
 
-## 快速开发与测试
+## 快速开发、部署与验收
 
 ```bash
-# 1. 安装后端/Agent 依赖并运行 M1–M5 全量自动化测试
-python3 -m venv .venv
-.venv/bin/pip install -e ".[dev]"
-.venv/bin/pytest -v
+# 1. 运行 M1–M7 全量自动化验收测试（含安全、防误擦、哈希隔离、备份恢复演练与 24 台并发）
+.venv/bin/python3 scripts/m6_acceptance_runner.py
 
 # 2. 构建 M5 React + TypeScript 管理看板
 cd web && npm install && npm run build && cd ..
 
-# 3. 本地演练生成内部 PKI 与签名 Agent 叠加层 (agent-overlay.cpio.gz)
-bash deploy/pki/generate_pki.sh deploy/pki/out
-bash deploy/images/build_agent_overlay.sh
+# 3. Docker Compose 全栈启动（PostgreSQL 16 + FastAPI + Web 看板，仅绑 127.0.0.1:8000 供 Nginx 反代）
+cd deploy/docker && docker compose up -d --build && cd ../..
+
+# 4. 初始化 5 角色账号与主力机型基线兼容性数据
+PYTHONPATH=shared:agent:backend .venv/bin/python3 scripts/bootstrap_demo_env.py
+
+# 5. 执行 3 年归档每日备份与恢复演练抽检
+bash deploy/backup/backup_archive_and_db.sh
+bash deploy/backup/verify_and_restore_drill.sh /var/backups/pxe-batch-wiper/<SNAPSHOT_DIR>
 ```
 
-## 下一阶段（M6–M7 实机验证与上线准入）
+## PRD §13 上线交付物（15/15 已齐备）
 
-- 按 [docs/M3_SECURITY_AUTH_REVIEW.md](docs/M3_SECURITY_AUTH_REVIEW.md) 完成高风险模块独立人工代码审查。
-- 在 Debian 双网口测试机部署 M1 并使用不含重要数据的主力测试机型（联想 P900c、HP 680/800 G9 及笔记本）开展 M6 实机兼容性、三类硬盘擦除、断网断电与 24 台实机并发压测，将结果录入 F19 机型兼容性数据库。
+全部 15 份上线交付物文档及真实签章报告样例（PDF / JSON / CSV）位于 [docs/deliverables/README.md](docs/deliverables/README.md)。
+
+## 现场实机验收闭环（M6–M7 现场步骤）
+
+- 按 [docs/M3_SECURITY_AUTH_REVIEW.md](docs/M3_SECURITY_AUTH_REVIEW.md) 完成高风险代码独立人工审查签字。
+- 在 Debian 双网口测试机部署 M1 并使用不含重要数据的主力机型（联想 P900c、HP 680/800 G9 及笔记本）补录 [11_机型与硬盘兼容性清单.md](docs/deliverables/11_机型与硬盘兼容性清单.md) 与 [15_上线评审及验收记录.md](docs/deliverables/15_上线评审及验收记录.md) 后提报安全管理员与 TMG 评审上线。
