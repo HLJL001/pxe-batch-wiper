@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
 from wipe_common.enums import UserRole
+
 from wipe_server.models import User
 from wipe_server.security import hash_password
 

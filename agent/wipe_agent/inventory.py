@@ -4,17 +4,18 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from wipe_agent import __version__ as AGENT_VERSION
-from wipe_agent.disk_identifier import identify_all_disks
-from wipe_agent.precheck import run_precheck_all
-from wipe_agent.sys_probe import LinuxSystemProbe, SystemProbe
 from wipe_common.schemas import (
     MachineInventory,
     NetworkInterfaceInfo,
     ToolVersions,
 )
+
+from wipe_agent import __version__ as AGENT_VERSION
+from wipe_agent.disk_identifier import identify_all_disks
+from wipe_agent.precheck import run_precheck_all
+from wipe_agent.sys_probe import LinuxSystemProbe, SystemProbe
 
 PLACEHOLDER_SERIALS: frozenset[str] = frozenset(
     {
@@ -178,6 +179,6 @@ def collect_machine_inventory(
         tool_versions=tools,
         image_version=image_version,
         image_sha256=image_sha256,
-        client_time_utc=datetime.now(timezone.utc),
+        client_time_utc=datetime.now(UTC),
         ntp_synced=ntp_synced,
     )

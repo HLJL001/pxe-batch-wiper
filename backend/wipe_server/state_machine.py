@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from sqlalchemy.orm import Session
-
 from wipe_common.enums import DiskSubtaskStatus, MachineTaskStatus, PrecheckStatus
+
 from wipe_server.models import DiskSubtask, MachineTask, TaskStateTransition
 
 

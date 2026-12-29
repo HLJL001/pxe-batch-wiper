@@ -10,12 +10,9 @@ from __future__ import annotations
 
 import argparse
 import os
-import sys
-from datetime import datetime, timezone
-from pathlib import Path
+from datetime import UTC, datetime
 
 from sqlalchemy import select
-
 from wipe_common.enums import (
     DispositionOutcome,
     IdentificationConfidence,
@@ -136,7 +133,7 @@ def bootstrap_environment(
         db.commit()
 
         if with_sample_devices:
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             sample_inv = MachineInventory(
                 machine_serial="DEMO-P900C-001",
                 system_uuid="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",

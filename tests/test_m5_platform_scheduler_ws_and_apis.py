@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tests.conftest import make_agent_client_for_app, make_standard_desktop_probe
 from wipe_agent.auth_verifier import AuthorizationVerifier
 from wipe_agent.config import AgentConfig
 from wipe_agent.daemon import AgentDaemon
 from wipe_common.crypto import load_ed25519_private_key, sign_payload
 from wipe_common.enums import MachineTaskStatus, WipeMethod
+
+from tests.conftest import make_agent_client_for_app, make_standard_desktop_probe
 
 
 def _register_and_review(server_harness, machine_sn: str, nvme_sn: str, hdd_sn: str, boot_id: str):
@@ -138,11 +139,23 @@ def test_m5_concurrency_scheduler_queue_and_batch_auth_isolation(server_harness)
 
 
 def test_m5_websocket_realtime_broadcast(server_harness):
+    import pytest
+    from starlette.websockets import WebSocketDisconnect
+
     http_client = server_harness["client"]
+    login = server_harness["login_headers"]
     probe = make_standard_desktop_probe(machine_serial="WS-LIVE-HOST-01")
     agent_client = make_agent_client_for_app(server_harness["app"])
 
-    with http_client.websocket_connect("/api/v1/ws/dashboard") as ws:
+    # 1. Unauthenticated WebSocket connection MUST be rejected with 1008 (P0-1 fix)
+    with pytest.raises(WebSocketDisconnect) as exc_info:
+        with http_client.websocket_connect("/api/v1/ws/dashboard") as ws_unauth:
+            ws_unauth.receive_json()
+    assert exc_info.value.code == 1008
+
+    # 2. Authenticated WebSocket connection receives real-time events
+    jwt_token = login("aud1", "AudPassword!1")["Authorization"].split(" ", 1)[1]
+    with http_client.websocket_connect(f"/api/v1/ws/dashboard?token={jwt_token}") as ws:
         hello = ws.receive_json()
         assert hello["type"] == "connected"
 
@@ -225,7 +238,7 @@ def test_m5_compatibility_image_rollback_stats_history_and_oa_push(server_harnes
     # 3. Upload a valid report, verify history (F27), stats (F26), and OA push (F10/F25)
     reg, _ = _register_and_review(server_harness, "OA-HOST-01", "NVME-OA-01", "HDD-OA-01", "boot-oa-01")
     sub_nvme = next(s for s in reg.subtasks if s.disk_serial == "NVME-OA-01")
-    from wipe_common.crypto import canonical_json_bytes, sha256_bytes
+    from wipe_common.crypto import sha256_bytes
 
     raw_log = "NVMe sanitize succeeded cleanly\n"
     raw_sha = sha256_bytes(raw_log.encode("utf-8"))
@@ -250,8 +263,8 @@ def test_m5_compatibility_image_rollback_stats_history_and_oa_push(server_harnes
         "raw_log_sha256": raw_sha,
     }
     # Compute exact canonical hash over pydantic-normalized JSON
-    from wipe_common.schemas_m4_m5 import DiskReportUploadRequest
     from wipe_agent.reporter import compute_report_payload_hash
+    from wipe_common.schemas_m4_m5 import DiskReportUploadRequest
 
     draft = DiskReportUploadRequest(**payload, report_payload_sha256="")
     draft.report_payload_sha256 = compute_report_payload_hash(draft.model_dump(mode="json"))

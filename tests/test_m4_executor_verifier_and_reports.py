@@ -3,32 +3,27 @@
 from __future__ import annotations
 
 import json
-import os
-import stat
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
-import httpx
-
-from tests.conftest import MockSystemProbe, make_agent_client_for_app, make_standard_desktop_probe
 from wipe_agent.auth_verifier import AuthorizationVerifier
-from wipe_agent.client import ControlServerClient
 from wipe_agent.config import AgentConfig
 from wipe_agent.daemon import AgentDaemon, M4LiveExecutorAdapter
 from wipe_agent.executor import (
     RealWipeExecutor,
     attempt_controlled_sata_unfreeze,
-    build_authorized_wipe_commands,
 )
 from wipe_agent.reporter import LocalReportSpool
 from wipe_agent.sys_probe import CommandResult
 from wipe_agent.verifier import verify_wipe_result
 from wipe_common.enums import (
-    DispositionOutcome,
     DiskSubtaskStatus,
+    DispositionOutcome,
     MachineTaskStatus,
     WipeMethod,
 )
+
+from tests.conftest import MockSystemProbe, make_agent_client_for_app, make_standard_desktop_probe
 
 
 class FakeWipeRunner:

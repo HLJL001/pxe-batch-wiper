@@ -9,7 +9,7 @@ critical Agent/shared files, and detects unexpected/unlisted executable code fil
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from wipe_common.crypto import (
@@ -72,7 +72,7 @@ def build_signed_manifest(
         agent_version=agent_version,
         kernel_version=kernel_version,
         approved_by=approved_by,
-        approved_at_utc=datetime.now(timezone.utc).isoformat(),
+        approved_at_utc=datetime.now(UTC).isoformat(),
         change_reason=change_reason,
         files=files,
         signature="",

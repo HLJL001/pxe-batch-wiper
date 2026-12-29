@@ -12,7 +12,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
 from wipe_common.crypto import (
     generate_ed25519_keypair_pem,
     load_ed25519_private_key,
@@ -51,6 +50,7 @@ from wipe_common.schemas_m4_m5 import (
     OAPushRequest,
     SchedulerConfigRequest,
 )
+
 from wipe_server.alerts import acknowledge_alert, list_alerts
 from wipe_server.audit import append_audit_log, verify_audit_chain
 from wipe_server.auth_service import (
@@ -135,16 +135,31 @@ def create_app(settings: ServerSettings | None = None) -> FastAPI:
     hub = DashboardHub()
 
     app = FastAPI(
-        title="PXE Batch Data Wiping Platform — Control API (PRD V0.3 M1-M5)",
-        version="0.5.0",
+        title="PXE Batch Data Wiping Platform — Control API (PRD V0.3)",
+        version="0.6.0",
     )
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_origins=cfg.cors_allowed_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
     )
+
+    @app.middleware("http")
+    async def add_no_cache_headers(request: Request, call_next):
+        response = await call_next(request)
+        path = request.url.path
+        if (
+            path.startswith("/api/")
+            or path == "/"
+            or path.endswith((".html", ".json"))
+        ):
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response.headers["Pragma"] = "no-cache"
+            response.headers["Expires"] = "0"
+        return response
+
     app.state.settings = cfg
     app.state.engine = engine
     app.state.session_factory = session_factory
@@ -153,19 +168,39 @@ def create_app(settings: ServerSettings | None = None) -> FastAPI:
     app.state.ws_hub = hub
 
     # ------------------------------------------------------------------
-    # Health & Real-Time WebSocket Dashboard (PRD F06)
+    # Health & Authenticated Real-Time WebSocket Dashboard (PRD F06, §8.2)
     # ------------------------------------------------------------------
     @app.get("/api/v1/health")
     def health() -> dict[str, Any]:
-        return {"ok": True, "version": "0.5.0", "stage": "M1-M5"}
+        return {"ok": True, "version": "0.6.0", "stage": "M1-M7"}
 
     @app.websocket("/api/v1/ws/dashboard")
-    async def ws_dashboard(websocket: WebSocket) -> None:
+    async def ws_dashboard(websocket: WebSocket, token: str | None = Query(default=None)) -> None:
+        from wipe_server.security import decode_access_token
+
+        if not token:
+            await websocket.close(code=1008, reason="Authentication token required")
+            return
+        try:
+            claims = decode_access_token(token, cfg.jwt_secret_key)
+            username = str(claims.get("sub", ""))
+            with session_factory() as db:
+                user = db.execute(
+                    select(User).where(User.username == username, User.is_active.is_(True))
+                ).scalar_one_or_none()
+                if user is None:
+                    await websocket.close(code=1008, reason="Invalid or inactive user")
+                    return
+        except HTTPException:
+            await websocket.close(code=1008, reason="Invalid or expired token")
+            return
+
         await hub.connect(websocket)
         try:
-            await websocket.send_json({"type": "connected", "payload": {"message": "Dashboard real-time stream connected"}})
+            await websocket.send_json(
+                {"type": "connected", "payload": {"message": "实时通道已连接", "username": username}}
+            )
             while True:
-                # Keep-alive receive loop (client may send "ping")
                 msg = await websocket.receive_text()
                 if msg == "ping":
                     await websocket.send_json({"type": "pong", "payload": {}})

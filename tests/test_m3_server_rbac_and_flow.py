@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import httpx
 from sqlalchemy import select
-
-from tests.conftest import make_agent_client_for_app, make_standard_desktop_probe
 from wipe_agent.auth_verifier import AuthorizationVerifier
 from wipe_agent.client import ControlServerClient
 from wipe_agent.config import AgentConfig
@@ -19,6 +17,8 @@ from wipe_common.enums import (
 from wipe_server.audit import verify_audit_chain
 from wipe_server.models import AuditLog, DiskSubtask
 from wipe_server.state_machine import compute_machine_status_from_subtasks
+
+from tests.conftest import make_agent_client_for_app, make_standard_desktop_probe
 
 
 def _make_agent_client_for_app(app) -> ControlServerClient:
@@ -225,7 +225,7 @@ def test_rbac_role_isolation_and_audit_logging_on_denial(server_harness):
 
     # Verify denied RBAC actions were recorded in tamper-evident audit log
     logs = http_client.get("/api/v1/audit-logs", headers=aud_h).json()
-    denied_actions = [l for l in logs if l["action"] == "RBAC_ACCESS_DENIED" and l["outcome"] == "DENIED"]
+    denied_actions = [entry for entry in logs if entry["action"] == "RBAC_ACCESS_DENIED" and entry["outcome"] == "DENIED"]
     assert len(denied_actions) >= 5
 
     # Verify tampering with audit log DB breaks chain verification

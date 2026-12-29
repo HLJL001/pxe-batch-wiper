@@ -16,7 +16,6 @@ from __future__ import annotations
 import json
 import re
 
-from wipe_agent.sys_probe import SystemProbe
 from wipe_common.enums import (
     DispositionOutcome,
     IdentificationConfidence,
@@ -26,6 +25,8 @@ from wipe_common.enums import (
 )
 from wipe_common.policy import expected_disposition_for_media
 from wipe_common.schemas import DiskInventoryItem
+
+from wipe_agent.sys_probe import SystemProbe
 
 _PLACEHOLDER_SERIALS = frozenset(
     {"", "none", "null", "n/a", "unknown", "00000000", "0000_0000_0000_0000."}

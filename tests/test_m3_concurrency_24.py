@@ -5,11 +5,12 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from tests.conftest import make_agent_client_for_app, make_standard_desktop_probe
 from wipe_agent.auth_verifier import AuthorizationVerifier
 from wipe_agent.config import AgentConfig
 from wipe_agent.daemon import AgentDaemon
 from wipe_common.enums import MachineTaskStatus, WipeMethod
+
+from tests.conftest import make_agent_client_for_app, make_standard_desktop_probe
 
 
 def test_24_concurrent_devices_registration_and_isolated_authorization(server_harness):

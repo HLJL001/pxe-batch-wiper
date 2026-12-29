@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import os
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping, Sequence
 
 
 class ForbiddenBypassConfigError(RuntimeError):
@@ -112,7 +112,7 @@ class AgentConfig:
         argv: Sequence[str] = (),
         cmdline_path: Path = Path("/proc/cmdline"),
         environ: Mapping[str, str] | None = None,
-    ) -> "AgentConfig":
+    ) -> AgentConfig:
         env = environ if environ is not None else os.environ
         cmdline_text = ""
         if cmdline_path.exists():

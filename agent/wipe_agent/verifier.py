@@ -20,11 +20,12 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Callable
+from collections.abc import Callable
 
-from wipe_agent.sys_probe import SystemProbe
 from wipe_common.enums import WipeMethod
 from wipe_common.schemas_m4_m5 import VerificationCheckItem, WipeVerificationSummary
+
+from wipe_agent.sys_probe import SystemProbe
 
 SampleReader = Callable[[str, int, int], bytes]
 

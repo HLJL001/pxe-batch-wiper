@@ -15,16 +15,18 @@ from __future__ import annotations
 import logging
 import subprocess
 import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Callable, Protocol, Sequence
+from datetime import UTC, datetime
+from typing import Protocol
+
+from wipe_common.enums import DispositionOutcome, MediaType, WipeMethod
+from wipe_common.policy import expected_disposition_for_media, is_method_allowed_for_media
+from wipe_common.schemas_m4_m5 import WipeVerificationSummary
 
 from wipe_agent.auth_verifier import VerifiedExecutionPermit
 from wipe_agent.sys_probe import CommandResult, SystemProbe
 from wipe_agent.verifier import SampleReader, verify_wipe_result
-from wipe_common.enums import DispositionOutcome, MediaType, WipeMethod
-from wipe_common.policy import expected_disposition_for_media, is_method_allowed_for_media
-from wipe_common.schemas_m4_m5 import WipeVerificationSummary
 
 logger = logging.getLogger("wipe_agent.executor")
 
@@ -207,7 +209,7 @@ class RealWipeExecutor:
     def execute_and_verify(self, permit: VerifiedExecutionPermit) -> WipeExecutionReportData:
         p = permit.envelope.payload
         disk = permit.target_disk
-        started_at = datetime.now(timezone.utc)
+        started_at = datetime.now(UTC)
 
         if self.progress_callback:
             self.progress_callback(p.subtask_id, 5.0, f"开始执行 {p.wipe_method.value}")
@@ -215,7 +217,7 @@ class RealWipeExecutor:
         commands, params = build_authorized_wipe_commands(permit)
 
         log_chunks: list[str] = [
-            f"=== PXE Batch Wiper M4 Execution Log ===",
+            "=== PXE Batch Wiper M4 Execution Log ===",
             f"Task={p.task_id} Subtask={p.subtask_id} MachineSN={p.machine_serial} DiskSN={p.disk_serial}",
             f"Device={disk.device_path} Media={disk.media_type.value} Method={p.wipe_method.value}",
             f"Reviewer={p.reviewer_username} Approver={p.approver_username} StartedAt={started_at.isoformat()}",
@@ -267,7 +269,7 @@ class RealWipeExecutor:
             sample_reader=self.sample_reader,
         )
 
-        finished_at = datetime.now(timezone.utc)
+        finished_at = datetime.now(UTC)
         duration = max(0.0, (finished_at - started_at).total_seconds())
         succeeded = (final_rc == 0) and verification.verified
 

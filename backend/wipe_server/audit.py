@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
-
 from wipe_common.crypto import compute_audit_entry_hash
+
 from wipe_server.models import AuditLog
 
 GENESIS_HASH = "0" * 64
@@ -59,7 +59,7 @@ def append_audit_log(
     last = db.execute(select(AuditLog).order_by(desc(AuditLog.id)).limit(1)).scalar_one_or_none()
     prev_hash = last.entry_hash if last is not None else GENESIS_HASH
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     safe_details = sanitize_log_details(details)
     entry_body = {
         "timestamp_utc": now.isoformat(),
@@ -99,9 +99,9 @@ def verify_audit_chain(db: Session) -> tuple[bool, int, str]:
             return False, row.id, f"AuditLog id={row.id} prev_hash 断裂"
         ts = row.timestamp_utc
         if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+            ts = ts.replace(tzinfo=UTC)
         else:
-            ts = ts.astimezone(timezone.utc)
+            ts = ts.astimezone(UTC)
         entry_body = {
             "timestamp_utc": ts.isoformat(),
             "actor_username": row.actor_username,

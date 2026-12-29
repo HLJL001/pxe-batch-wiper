@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import json
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
-
-from tests.conftest import make_standard_desktop_probe
 from wipe_agent.auth_verifier import AuthorizationAbortError, AuthorizationVerifier
 from wipe_common.crypto import (
     generate_ed25519_keypair_pem,
@@ -18,6 +16,8 @@ from wipe_common.crypto import (
 )
 from wipe_common.enums import WipeMethod
 from wipe_common.schemas import SignedAuthorizationEnvelope, SignedAuthorizationPayload
+
+from tests.conftest import make_standard_desktop_probe
 
 
 def _build_signed_envelope(
@@ -30,7 +30,7 @@ def _build_signed_envelope(
     expires_delta_seconds: int = 300,
     nonce: str | None = None,
 ) -> SignedAuthorizationEnvelope:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = SignedAuthorizationPayload(
         token_id="tok-unit-001",
         nonce=nonce or secrets.token_urlsafe(24),
@@ -98,7 +98,7 @@ def test_verifier_rejects_expired_token():
     probe = make_standard_desktop_probe()
 
     env = _build_signed_envelope(priv, expires_delta_seconds=60)
-    future = datetime.now(timezone.utc) + timedelta(seconds=120)
+    future = datetime.now(UTC) + timedelta(seconds=120)
     with pytest.raises(AuthorizationAbortError) as exc_info:
         verifier.verify_and_prepare_execution(env, probe, now_utc=future)
     assert exc_info.value.code == "TOKEN_EXPIRED"

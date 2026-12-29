@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import json
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+
+from wipe_common.crypto import canonical_json_bytes, sha256_bytes
+from wipe_common.schemas_m4_m5 import DiskReportUploadRequest, DiskReportUploadResponse
 
 from wipe_agent.auth_verifier import VerifiedExecutionPermit
 from wipe_agent.executor import WipeExecutionReportData
-from wipe_common.crypto import canonical_json_bytes, sha256_bytes
-from wipe_common.schemas_m4_m5 import DiskReportUploadRequest, DiskReportUploadResponse
 
 logger = logging.getLogger("wipe_agent.reporter")
 
@@ -67,7 +67,7 @@ def build_disk_report_request(
         shredos_version=inv.tool_versions.shredos_version,
         agent_version=inv.tool_versions.agent_version,
         tool_version=tool_ver,
-        client_time_utc=datetime.now(timezone.utc),
+        client_time_utc=datetime.now(UTC),
         raw_log_filename=raw_log_filename,
         raw_log_content=result.raw_log,
         raw_log_sha256=raw_log_sha256,

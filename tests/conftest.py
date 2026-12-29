@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-
 from wipe_agent.sys_probe import CommandResult, validate_readonly_command
 from wipe_common.crypto import generate_ed25519_keypair_pem, load_ed25519_public_key
 from wipe_common.enums import UserRole

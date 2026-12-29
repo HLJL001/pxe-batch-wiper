@@ -19,9 +19,10 @@ import re
 from collections import Counter
 from typing import Any
 
-from wipe_agent.sys_probe import SystemProbe
 from wipe_common.enums import IdentificationConfidence, MediaType
 from wipe_common.schemas import DiskCapabilities, DiskInventoryItem
+
+from wipe_agent.sys_probe import SystemProbe
 
 _IGNORED_DEVICE_PREFIXES = ("loop", "ram", "zram", "sr", "fd", "nbd")
 

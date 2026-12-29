@@ -9,7 +9,7 @@ import json
 import os
 import stat
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +17,6 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 from fastapi import HTTPException, status
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
-
 from wipe_common.crypto import (
     canonical_json_bytes,
     sha256_bytes,
@@ -26,8 +25,8 @@ from wipe_common.crypto import (
     verify_payload_signature,
 )
 from wipe_common.enums import (
-    DispositionOutcome,
     DiskSubtaskStatus,
+    DispositionOutcome,
     MachineTaskStatus,
     MediaType,
     PrecheckStatus,
@@ -40,6 +39,7 @@ from wipe_common.schemas_m4_m5 import (
     DiskReportUploadRequest,
     DiskReportUploadResponse,
 )
+
 from wipe_server.alerts import raise_alert
 from wipe_server.audit import append_audit_log
 from wipe_server.models import (
@@ -320,8 +320,8 @@ def upload_and_archive_disk_report(
         "media_type": req.media_type.value,
         "wipe_method": req.wipe_method.value,
         "wipe_parameters": req.wipe_parameters,
-        "started_at_utc": req.started_at_utc.astimezone(timezone.utc).isoformat(),
-        "finished_at_utc": req.finished_at_utc.astimezone(timezone.utc).isoformat(),
+        "started_at_utc": req.started_at_utc.astimezone(UTC).isoformat(),
+        "finished_at_utc": req.finished_at_utc.astimezone(UTC).isoformat(),
         "duration_seconds": req.duration_seconds,
         "execution_result": final_sub_status.value,
         "verification_passed": req.verification.verified,
@@ -334,7 +334,7 @@ def upload_and_archive_disk_report(
         "shredos_version": req.shredos_version,
         "agent_version": req.agent_version,
         "tool_version": req.tool_version,
-        "client_time_utc": req.client_time_utc.astimezone(timezone.utc).isoformat(),
+        "client_time_utc": req.client_time_utc.astimezone(UTC).isoformat(),
         "server_archived_at_utc": now.isoformat(),
         "raw_log_id": raw_log_id,
         "raw_log_sha256": actual_raw_hash,

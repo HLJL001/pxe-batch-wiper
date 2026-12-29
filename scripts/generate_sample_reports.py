@@ -10,11 +10,10 @@ from __future__ import annotations
 import argparse
 import json
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from fastapi.testclient import TestClient
-
 from wipe_agent.auth_verifier import AuthorizationVerifier
 from wipe_agent.client import ControlServerClient
 from wipe_agent.config import AgentConfig

@@ -5,15 +5,15 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
 from wipe_common.enums import UserRole
+
 from wipe_server.audit import append_audit_log
 from wipe_server.models import User
 
@@ -38,7 +38,7 @@ def verify_password(password: str, stored_hash: str) -> bool:
 
 
 def create_access_token(*, username: str, role: str, secret_key: str, expire_minutes: int) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "sub": username,
         "role": role,

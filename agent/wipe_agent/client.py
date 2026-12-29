@@ -6,8 +6,6 @@ import ssl
 from typing import Any
 
 import httpx
-
-from wipe_agent.config import AgentConfig
 from wipe_common.schemas import (
     AgentAuthPollResponse,
     AgentHeartbeatRequest,
@@ -22,6 +20,8 @@ from wipe_common.schemas_m4_m5 import (
     DiskReportUploadRequest,
     DiskReportUploadResponse,
 )
+
+from wipe_agent.config import AgentConfig
 
 
 class ServerUnreachableError(RuntimeError):
@@ -69,7 +69,7 @@ class ControlServerClient:
     def close(self) -> None:
         self._client.close()
 
-    def __enter__(self) -> "ControlServerClient":
+    def __enter__(self) -> ControlServerClient:
         return self
 
     def __exit__(self, *_: object) -> None:

@@ -12,8 +12,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi import HTTPException, status
 from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
-
-from wipe_common.enums import DiskSubtaskStatus, MachineTaskStatus, WipeMethod
+from wipe_common.enums import DiskSubtaskStatus, WipeMethod
 from wipe_common.schemas import AuthorizeDiskDecision, AuthorizeTaskRequest
 from wipe_common.schemas_m4_m5 import (
     BatchAuthorizeRequest,
@@ -21,6 +20,7 @@ from wipe_common.schemas_m4_m5 import (
     ImageRollbackRequest,
     OAPushRequest,
 )
+
 from wipe_server.audit import append_audit_log
 from wipe_server.auth_service import authorize_task
 from wipe_server.config import ServerSettings

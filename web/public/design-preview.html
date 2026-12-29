@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' dominant-baseline='central' fill='%23ffffff' font-family='sans-serif' font-size='16' font-weight='700'%3E%E6%93%A6%3C/text%3E%3C/svg%3E" />
+  <title>网启批量数据擦除平台 — 高保真交互设计稿</title>
+  <style>
+    :root, :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f8fafc; --content: #f1f5f9; --surface: #ffffff; --border: #e2e8f0; --border-strong: #cbd5e1;
+      --text: #0f172a; --muted: #64748b; --primary: #0f172a; --primary-fg: #ffffff;
+      --ok: #15803d; --ok-bg: rgba(21,128,61,.1); --ok-bd: rgba(21,128,61,.28);
+      --warn: #b45309; --warn-bg: rgba(180,83,9,.1); --warn-bd: rgba(180,83,9,.28);
+      --danger: #b91c1c; --danger-bg: rgba(185,28,28,.1); --danger-bd: rgba(185,28,28,.28);
+      --info: #0369a1; --info-bg: rgba(3,105,161,.1); --info-bd: rgba(3,105,161,.28);
+      font-family: "Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #090d16; --content: #111827; --surface: #131b2c; --border: #243046; --border-strong: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --primary: #f8fafc; --primary-fg: #090d16;
+      --ok: #4ade80; --ok-bg: rgba(74,222,128,.14); --ok-bd: rgba(74,222,128,.32);
+      --warn: #fbbf24; --warn-bg: rgba(251,191,36,.14); --warn-bd: rgba(251,191,36,.32);
+      --danger: #f87171; --danger-bg: rgba(248,113,113,.15); --danger-bd: rgba(248,113,113,.34);
+      --info: #38bdf8; --info-bg: rgba(56,189,248,.14); --info-bd: rgba(56,189,248,.32);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+
+    /* Collapsible Design State Switcher (Rule 10) */
+    .proto-bar {
+      position: fixed; right: 14px; bottom: 14px; z-index: 90;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 12px; padding: 10px 12px; box-shadow: 0 12px 32px rgba(0,0,0,.22);
+      display: flex; flex-direction: column; gap: 8px; max-width: calc(100vw - 28px);
+    }
+    .proto-bar.collapsed { padding: 6px 10px; }
+    .proto-bar.collapsed .proto-controls { display: none; }
+    .proto-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 700; }
+    .proto-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chip {
+      min-height: 30px; padding: 3px 9px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border-strong); background: var(--content); color: var(--text); cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+    /* Viewport Frame */
+    .stage-wrap { min-height: 100dvh; display: flex; justify-content: center; background: var(--bg); }
+    .stage-wrap.mobile-sim { padding: 18px 0 80px; background: var(--content); }
+    .app-frame { width: 100%; min-height: 100dvh; background: var(--bg); display: flex; flex-direction: column; }
+    .stage-wrap.mobile-sim .app-frame {
+      width: 375px; min-height: 812px; max-height: 812px; overflow: hidden;
+      border: 1px solid var(--border-strong); border-radius: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.25);
+      position: relative;
+    }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .mark { width: 26px; height: 26px; border-radius: 7px; background: var(--primary); color: var(--primary-fg); display: grid; place-items: center; font-weight: 800; font-size: 12px; flex-shrink: 0; }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .body-grid { flex: 1; display: flex; min-height: 0; overflow: auto; }
+    .sidebar { width: 210px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn { min-height: 40px; padding: 8px 12px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .nav-btn.active { background: var(--content); border-color: var(--border); color: var(--text); }
+
+    .canvas { flex: 1; padding: 16px 18px 28px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .kpi-l { font-size: 12px; color: var(--muted); }
+    .kpi-v { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .title-grp { display: inline-flex; align-items: center; gap: 8px; position: relative; }
+    .title-grp h2 { margin: 0; font-size: 15px; }
+    .info-btn { width: 22px; height: 22px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--content); color: var(--muted); font-weight: 700; font-family: Georgia, serif; cursor: pointer; }
+    .info-pop { position: absolute; top: 30px; left: 0; z-index: 60; width: 280px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px; padding: 10px 12px; box-shadow: 0 12px 28px rgba(0,0,0,.2); font-size: 12px; color: var(--muted); display: none; }
+    .info-pop.open { display: block; }
+
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: var(--content); color: var(--text); white-space: nowrap; }
+    .b-ok { border-color: var(--ok-bd); background: var(--ok-bg); color: var(--ok); }
+    .b-warn { border-color: var(--warn-bd); background: var(--warn-bg); color: var(--warn); }
+    .b-danger { border-color: var(--danger-bd); background: var(--danger-bg); color: var(--danger); }
+    .b-info { border-color: var(--info-bd); background: var(--info-bg); color: var(--info); }
+
+    .btn { min-height: 36px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; font-size: 12px; color: var(--muted); padding: 9px 10px; background: var(--content); border-bottom: 1px solid var(--border); }
+    td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+
+    .m-list { display: none; flex-direction: column; gap: 10px; }
+    .m-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .m-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--content); border-radius: 8px; padding: 8px; font-size: 12px; }
+    .m-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .m-acts .btn { min-height: 44px; }
+    .m-bnav { display: none; }
+
+    .skeleton { height: 14px; border-radius: 6px; background: var(--content); animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+
+    .login-box { margin: auto; width: min(360px, 92%); background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+    .login-box input { min-height: 40px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 10px; background: var(--surface); color: var(--text); }
+
+    /* Mobile Mode (both simulated 375px and real viewport <= 900px) */
+    .mobile-sim .sidebar, .mobile-sim .pc-tbl, .mobile-sim .hide-m { display: none !important; }
+    .mobile-sim .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .mobile-sim .m-list { display: flex !important; }
+    .mobile-sim .canvas { padding: 12px 12px 72px; }
+    .mobile-sim .m-bnav {
+      display: grid !important; grid-template-columns: repeat(4, 1fr);
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 40;
+      background: var(--surface); border-top: 1px solid var(--border); padding: 4px;
+    }
+    .m-bnav button { min-height: 46px; border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; border-radius: 8px; cursor: pointer; }
+    .m-bnav button.active { background: var(--content); color: var(--text); }
+
+    @media (max-width: 900px) {
+      .stage-wrap.mobile-sim { padding: 0; background: var(--bg); }
+      .stage-wrap.mobile-sim .app-frame {
+        width: 100%; min-height: 100dvh; max-height: none; overflow: visible;
+        border: none; border-radius: 0; box-shadow: none;
+      }
+      .mobile-sim .m-bnav { position: fixed; }
+      .sidebar, .pc-tbl, .hide-m { display: none !important; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .m-list { display: flex !important; }
+      .canvas { padding: 12px 12px 76px; }
+      .m-bnav {
+        display: grid !important; grid-template-columns: repeat(4, 1fr);
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+        background: var(--surface); border-top: 1px solid var(--border); padding: 4px 4px max(6px, env(safe-area-inset-bottom));
+      }
+      .proto-bar { bottom: 64px; right: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage" class="stage-wrap">
+    <div id="app" class="app-frame"></div>
+  </div>
+
+  <!-- Collapsible Design State Switcher Toolbar (Rule 10) -->
+  <aside id="protoBar" class="proto-bar" aria-label="设计稿状态切换工具条">
+    <div class="proto-head">
+      <span>交互态控制</span>
+      <button id="toggleBar" class="chip" type="button">收起</button>
+    </div>
+    <div class="proto-controls">
+      <button class="chip active" data-auth="in">已登录</button>
+      <button class="chip" data-auth="out">未登录</button>
+      <button class="chip active" data-state="normal">正常</button>
+      <button class="chip" data-state="empty">空状态</button>
+      <button class="chip" data-state="loading">加载中</button>
+      <button class="chip" data-state="error">报错</button>
+      <button class="chip active" data-vp="pc">PC 端</button>
+      <button class="chip" data-vp="mobile">移动端 375×812</button>
+      <button class="chip active" data-theme-btn="light">浅色</button>
+      <button class="chip" data-theme-btn="dark">深色</button>
+    </div>
+  </aside>
+
+  <script>
+    const state = { auth: "in", viewState: "normal", vp: "pc", theme: "light", infoOpen: false };
+    const machines = [
+      { sn: "PC0X9P900C01", model: "Lenovo ThinkCentre P900c", asset: "IT-WS-2026-1042", status: "PENDING_AUTH", badge: "b-info", reviewer: "李复核", approver: "-", disks: "S64GNE0R801234 (NVMe SSD) · ZN1A2B3C (SATA HDD)", action: "签发授权" },
+      { sn: "CZC418800G9", model: "HP EliteDesk 800 G9", asset: "IT-WS-2026-1048", status: "EXECUTING", badge: "b-info", reviewer: "李复核", approver: "王授权", disks: "PHKA24100881 (NVMe Sanitize · 72%)", action: "查看详情" },
+      { sn: "PF39K800G9", model: "HP EliteDesk 680 G9", asset: "IT-WS-2026-1051", status: "MANUAL_REVIEW", badge: "b-warn", reviewer: "-", approver: "-", disks: "CT500MX500SSD1 (SATA SSD · Frozen)", action: "转人工处置" },
+      { sn: "MP28LNX14", model: "Lenovo ThinkPad T14", asset: "IT-NB-2026-0319", status: "SUCCEEDED", badge: "b-ok", reviewer: "李复核", approver: "王授权", disks: "KBG50ZNV512G (已验签归档)", action: "下载 PDF" }
+    ];
+
+    function render() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      const stage = document.getElementById("stage");
+      stage.classList.toggle("mobile-sim", state.vp === "mobile");
+
+      const app = document.getElementById("app");
+      if (state.auth === "out") {
+        app.innerHTML = `
+          <div class="login-box">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="mark">擦</span>
+              <h1 style="margin:0;font-size:16px;">网启批量数据擦除平台</h1>
+            </div>
+            <label style="font-size:12px;color:var(--muted);">账号</label>
+            <input value="approver_wang" />
+            <label style="font-size:12px;color:var(--muted);">密码</label>
+            <input type="password" value="••••••••••••" />
+            <button class="btn btn-primary" style="min-height:42px;" onclick="state.auth='in';syncChips();render();">登录</button>
+          </div>`;
+        return;
+      }
+
+      let contentHtml = "";
+      if (state.viewState === "loading") {
+        contentHtml = `<div class="card" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="skeleton" style="width:32%;"></div>
+          <div class="skeleton" style="width:100%;height:42px;"></div>
+          <div class="skeleton" style="width:100%;height:42px;"></div>
+          <div class="skeleton" style="width:86%;height:42px;"></div>
+        </div>`;
+      } else if (state.viewState === "error") {
+        contentHtml = `<div class="card" style="border-color:var(--danger-bd);background:var(--danger-bg);color:var(--danger);display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <span>控制服务连接中断（HTTP 503），客户端已进入安全等待模式</span>
+          <button class="btn" onclick="state.viewState='normal';syncChips();render();">重试连接</button>
+        </div>`;
+      } else if (state.viewState === "empty") {
+        contentHtml = `<div class="card" style="text-align:center;padding:40px 16px;color:var(--muted);">
+          <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:8px;">暂无已接入设备</div>
+          <button class="btn" onclick="state.viewState='normal';syncChips();render();">刷新队列</button>
+        </div>`;
+      } else {
+        const rows = machines.map(m => `
+          <tr>
+            <td class="mono"><strong>${m.sn}</strong><div style="color:var(--muted);font-family:inherit;">${m.model}</div></td>
+            <td>${m.asset}</td>
+            <td><span class="badge ${m.badge}">${m.status}</span></td>
+            <td style="font-size:12px;">${m.disks}</td>
+            <td><button class="btn">${m.action}</button></td>
+          </tr>`).join("");
+        const mCards = machines.map(m => `
+          <article class="m-item">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div><div class="mono"><strong>${m.sn}</strong></div><div style="font-size:12px;color:var(--muted);">${m.model}</div></div>
+              <span class="badge ${m.badge}">${m.status}</span>
+            </div>
+            <div class="m-meta"><div>资产：${m.asset}</div><div>复核：${m.reviewer}</div></div>
+            <div style="font-size:12px;color:var(--muted);">${m.disks}</div>
+            <div class="m-acts">
+              <button class="btn">查看盘点</button>
+              <button class="btn btn-primary">${m.action}</button>
+            </div>
+          </article>`).join("");
+        contentHtml = `
+          <section class="card">
+            <div class="head-row">
+              <div class="title-grp">
+                <h2>整机与逐盘任务</h2>
+                <button class="info-btn" type="button" aria-label="规则说明" onclick="state.infoOpen=!state.infoOpen;render();">i</button>
+                <div class="info-pop ${state.infoOpen ? 'open' : ''}">
+                  默认不擦除；须经复核人员双码核对并由授权管理员签发一次性 Ed25519 令牌。SSD 仅允许固件级安全擦除，禁止软件覆写。
+                </div>
+              </div>
+              <button class="btn btn-primary tabular">批量授权 (1/1)</button>
+            </div>
+            <div class="pc-tbl">
+              <table>
+                <thead><tr><th>整机序列号</th><th>资产编号</th><th>状态</th><th>目标硬盘</th><th>操作</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+            <div class="m-list">${mCards}</div>
+          </section>`;
+      }
+
+      app.innerHTML = `
+        <header class="topbar">
+          <div class="brand">
+            <span class="mark">擦</span>
+            <h1>网启批量数据擦除平台</h1>
+            <span class="badge b-ok">实时</span>
+            <span class="badge b-info tabular hide-m">并发 1/24</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="badge hide-m">王授权 · 授权管理员</span>
+            <button class="btn" onclick="state.theme=state.theme==='light'?'dark':'light';syncChips();render();">${state.theme === 'light' ? '深色' : '浅色'}</button>
+          </div>
+        </header>
+        <div class="body-grid">
+          <aside class="sidebar">
+            <button class="nav-btn active"><span>任务看板</span><span class="badge tabular">4</span></button>
+            <button class="nav-btn"><span>归档报告</span></button>
+            <button class="nav-btn"><span>告警与审计</span><span class="badge b-danger tabular">1</span></button>
+            <button class="nav-btn"><span>兼容与镜像</span></button>
+            <button class="nav-btn"><span>运行统计</span></button>
+          </aside>
+          <main class="canvas">
+            <section class="kpi-grid">
+              <div class="card"><div class="kpi-l">在线任务</div><div class="kpi-v">4</div></div>
+              <div class="card"><div class="kpi-l">待授权</div><div class="kpi-v">1</div></div>
+              <div class="card"><div class="kpi-l">并发槽位</div><div class="kpi-v">1 / 24</div></div>
+              <div class="card"><div class="kpi-l">已归档证书</div><div class="kpi-v">128</div></div>
+            </section>
+            ${contentHtml}
+          </main>
+        </div>
+        <nav class="m-bnav">
+          <button class="active">看板</button>
+          <button>报告</button>
+          <button>审计</button>
+          <button>镜像</button>
+        </nav>`;
+    }
+
+    function syncChips() {
+      document.querySelectorAll("[data-auth]").forEach(b => b.classList.toggle("active", b.dataset.auth === state.auth));
+      document.querySelectorAll("[data-state]").forEach(b => b.classList.toggle("active", b.dataset.state === state.viewState));
+      document.querySelectorAll("[data-vp]").forEach(b => b.classList.toggle("active", b.dataset.vp === state.vp));
+      document.querySelectorAll("[data-theme-btn]").forEach(b => b.classList.toggle("active", b.dataset.themeBtn === state.theme));
+    }
+
+    document.getElementById("toggleBar").addEventListener("click", () => {
+      const bar = document.getElementById("protoBar");
+      bar.classList.toggle("collapsed");
+      document.getElementById("toggleBar").textContent = bar.classList.contains("collapsed") ? "展开" : "收起";
+    });
+    document.querySelectorAll("[data-auth]").forEach(b => b.addEventListener("click", () => { state.auth = b.dataset.auth; syncChips(); render(); }));
+    document.querySelectorAll("[data-state]").forEach(b => b.addEventListener("click", () => { state.viewState = b.dataset.state; syncChips(); render(); }));
+    document.querySelectorAll("[data-vp]").forEach(b => b.addEventListener("click", () => { state.vp = b.dataset.vp; syncChips(); render(); }));
+    document.querySelectorAll("[data-theme-btn]").forEach(b => b.addEventListener("click", () => { state.theme = b.dataset.themeBtn; syncChips(); render(); }));
+    render();
+  </script>
+</body>
+</html>

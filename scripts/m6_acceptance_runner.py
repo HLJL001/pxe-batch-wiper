@@ -7,7 +7,7 @@ import argparse
 import json
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -15,12 +15,12 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 def run_acceptance(output_json: Path | None = None) -> int:
     python_exe = sys.executable
-    started = datetime.now(timezone.utc)
+    started = datetime.now(UTC)
 
     cmd = [python_exe, "-m", "pytest", "-v", "--tb=short"]
     proc = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True)
 
-    finished = datetime.now(timezone.utc)
+    finished = datetime.now(UTC)
     report = {
         "stage": "M6-Automated-Acceptance",
         "started_at_utc": started.isoformat(),

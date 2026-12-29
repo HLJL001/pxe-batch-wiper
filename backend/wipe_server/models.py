@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     Boolean,
@@ -20,7 +20,7 @@ from wipe_server.database import Base
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class User(Base):
@@ -56,7 +56,7 @@ class Device(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
-    tasks: Mapped[list["MachineTask"]] = relationship(back_populates="device")
+    tasks: Mapped[list[MachineTask]] = relationship(back_populates="device")
 
 
 class MachineTask(Base):
@@ -90,8 +90,8 @@ class MachineTask(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
-    device: Mapped["Device"] = relationship(back_populates="tasks")
-    subtasks: Mapped[list["DiskSubtask"]] = relationship(back_populates="task", cascade="all, delete-orphan")
+    device: Mapped[Device] = relationship(back_populates="tasks")
+    subtasks: Mapped[list[DiskSubtask]] = relationship(back_populates="task", cascade="all, delete-orphan")
 
 
 class DiskSubtask(Base):
@@ -121,7 +121,7 @@ class DiskSubtask(Base):
     failure_reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
-    task: Mapped["MachineTask"] = relationship(back_populates="subtasks")
+    task: Mapped[MachineTask] = relationship(back_populates="subtasks")
 
 
 class TaskStateTransition(Base):

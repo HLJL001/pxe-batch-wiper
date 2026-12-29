@@ -132,3 +132,49 @@ def test_docker_deployment_security_defaults():
     dockerfile = (REPO_ROOT / "deploy/docker/Dockerfile.server").read_text(encoding="utf-8")
     assert "npm run build" in dockerfile
     assert "uvicorn" in dockerfile
+
+
+def test_api_no_cache_headers_and_interactive_config_and_design_prototype(server_harness, tmp_path: Path):
+    # 1. Anti-cache headers on API responses (Rule 1)
+    resp = server_harness["client"].get("/api/v1/health")
+    assert resp.status_code == 200
+    assert "no-store" in resp.headers.get("cache-control", "")
+    assert "max-age=0" in resp.headers.get("cache-control", "")
+
+    # 2. Interactive config script: secret masking, quote stripping, chmod 600, validation (Rule 5)
+    from scripts.init_config_interactive import (
+        clean_input,
+        mask_secret,
+        validate_config_values,
+        write_env_file,
+    )
+
+    assert clean_input('  "10.200.0.1"  ') == "10.200.0.1"
+    assert mask_secret("super_secret_token_9999") == "su****9999"
+    cfg_vals = {
+        "WIPE_IFACE": "eth0",
+        "WIPE_SERVER_IP": "10.200.0.1",
+        "WIPE_SUBNET_CIDR": "10.200.0.0/24",
+        "WIPE_DHCP_MODE": "proxy",
+        "BIZ_IFACE": "eth1",
+        "BIZ_SERVER_IP": "192.168.100.10",
+        "BIZ_ALLOWED_ADMIN_CIDR": "192.168.100.0/24",
+        "DATABASE_URL": "sqlite:///./check.db",
+        "JWT_SECRET_KEY": "a" * 64,
+        "MAX_CONCURRENT_DEVICES": "24",
+        "AUTH_TOKEN_TTL_SECONDS": "600",
+        "ARCHIVE_ROOT": "/var/lib/pxe-batch-wiper/archive",
+        "OA_PUSH_URL": "",
+        "OA_PUSH_BEARER_TOKEN": "",
+        "OA_PUSH_HMAC_SECRET": "",
+    }
+    env_out = tmp_path / "nested" / ".env"
+    write_env_file(env_out, cfg_vals)
+    assert (env_out.stat().st_mode & 0o777) == 0o600
+    checks = validate_config_values(cfg_vals)
+    assert all(ok for _, ok, _ in checks), checks
+
+    # 3. High-fidelity design prototype hygiene: zero prototype placeholder words (Rule 10)
+    proto_html = (REPO_ROOT / "web/public/design-preview.html").read_text(encoding="utf-8")
+    for forbidden in ("示例", "测试数据", "占位"):
+        assert forbidden not in proto_html, f"Found forbidden prototype word: {forbidden}"

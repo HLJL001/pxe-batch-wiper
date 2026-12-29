@@ -5,8 +5,6 @@ from __future__ import annotations
 import json
 
 import pytest
-
-from tests.conftest import MockSystemProbe
 from wipe_agent.disk_identifier import identify_all_disks
 from wipe_agent.precheck import run_precheck_all
 from wipe_agent.sys_probe import DestructiveCommandBlockedError, validate_readonly_command
@@ -17,6 +15,8 @@ from wipe_common.enums import (
     PrecheckStatus,
     WipeMethod,
 )
+
+from tests.conftest import MockSystemProbe
 
 
 @pytest.mark.parametrize(

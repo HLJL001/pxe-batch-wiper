@@ -16,14 +16,13 @@ import json
 import secrets
 import threading
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
 from wipe_common.crypto import sign_payload
 from wipe_common.enums import (
     DiskSubtaskStatus,
@@ -49,6 +48,7 @@ from wipe_common.schemas import (
     SignedAuthorizationPayload,
     TerminateTaskRequest,
 )
+
 from wipe_server.audit import append_audit_log
 from wipe_server.config import ServerSettings
 from wipe_server.models import (
@@ -72,8 +72,8 @@ _CONCURRENCY_LOCK = threading.RLock()
 
 def _as_utc(dt: datetime) -> datetime:
     if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+        return dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
 
 
 def _physical_disk_serials_from_subtasks(subtasks: list[DiskSubtask]) -> list[str]:
@@ -761,6 +761,18 @@ def verify_and_consume_pre_exec(
                     source="SYSTEM",
                     reason=reason,
                 )
+            from wipe_server.alerts import raise_alert
+
+            raise_alert(
+                db,
+                severity="CRITICAL",
+                category="AUTH_ABORT",
+                task_id=task.id,
+                subtask_id=subtask.id,
+                machine_serial=req.observed_machine_serial,
+                disk_serial=req.observed_disk_serial or tok.disk_serial,
+                message=reason,
+            )
             append_audit_log(
                 db,
                 actor_username=f"agent:{req.observed_machine_serial}",

@@ -33,3 +33,9 @@ class ServerSettings(BaseSettings):
     oa_push_bearer_token: str = ""
     oa_push_hmac_secret: str = ""
     static_web_dir: Path | None = None
+    cors_allowed_origins: list[str] = [
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+    ]

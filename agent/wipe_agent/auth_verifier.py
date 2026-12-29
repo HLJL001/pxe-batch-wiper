@@ -18,13 +18,10 @@ Mandatory multi-layer gates before ANY destructive wipe tool may be invoked:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-
-from wipe_agent.inventory import collect_machine_inventory
-from wipe_agent.sys_probe import SystemProbe
 from wipe_common.crypto import load_ed25519_public_key, verify_payload_signature
 from wipe_common.enums import MediaType, PrecheckStatus, WipeMethod
 from wipe_common.policy import is_method_allowed_for_media
@@ -33,6 +30,9 @@ from wipe_common.schemas import (
     MachineInventory,
     SignedAuthorizationEnvelope,
 )
+
+from wipe_agent.inventory import collect_machine_inventory
+from wipe_agent.sys_probe import SystemProbe
 
 
 class AuthorizationAbortError(RuntimeError):
@@ -57,8 +57,8 @@ class VerifiedExecutionPermit:
 def _parse_utc(ts: str) -> datetime:
     dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
 
 
 def _disk_supports_authorized_method(disk: DiskInventoryItem, method: WipeMethod) -> tuple[bool, str]:
@@ -126,7 +126,7 @@ class AuthorizationVerifier:
         public_key_path: Path,
         *,
         clock_skew_tolerance_seconds: int = 30,
-    ) -> "AuthorizationVerifier":
+    ) -> AuthorizationVerifier:
         pub = load_ed25519_public_key(public_key_path.read_bytes())
         return cls(pub, clock_skew_tolerance_seconds=clock_skew_tolerance_seconds)
 
@@ -141,7 +141,7 @@ class AuthorizationVerifier:
 
         Raises AuthorizationAbortError on ANY discrepancy. Never touches disk data.
         """
-        now = (now_utc or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        now = (now_utc or datetime.now(UTC)).astimezone(UTC)
         payload = envelope.payload
 
         # Gate 1: Ed25519 digital signature verification

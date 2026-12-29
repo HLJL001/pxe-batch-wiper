@@ -8,8 +8,8 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from wipe_common.enums import (
-    DispositionOutcome,
     DiskSubtaskStatus,
+    DispositionOutcome,
     IdentificationConfidence,
     MachineTaskStatus,
     MediaType,
@@ -17,7 +17,6 @@ from wipe_common.enums import (
     UserRole,
     WipeMethod,
 )
-
 
 # ---------------------------------------------------------------------------
 # M2: Hardware Inventory & Precheck Schemas

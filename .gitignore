@@ -43,3 +43,4 @@ deploy/images/out/
 # Frontend build
 web/node_modules/
 web/dist/
+*.tsbuildinfo

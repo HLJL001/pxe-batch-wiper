@@ -8,13 +8,12 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from wipe_common.enums import (
-    DispositionOutcome,
     DiskSubtaskStatus,
+    DispositionOutcome,
     MachineTaskStatus,
     MediaType,
     WipeMethod,
 )
-
 
 # ---------------------------------------------------------------------------
 # M4: Progress, Verification, Per-Disk Report & Controlled Retry Schemas

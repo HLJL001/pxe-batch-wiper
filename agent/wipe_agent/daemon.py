@@ -12,8 +12,17 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Protocol
+
+from wipe_common.enums import MediaType, PrecheckStatus
+from wipe_common.schemas import (
+    AgentHeartbeatRequest,
+    AgentRegisterRequest,
+    AgentRegisterResponse,
+    PreExecVerifyRequest,
+    SignedAuthorizationEnvelope,
+)
 
 from wipe_agent.auth_verifier import (
     AuthorizationAbortError,
@@ -25,14 +34,6 @@ from wipe_agent.client import ControlServerClient, ServerUnreachableError
 from wipe_agent.config import AgentConfig
 from wipe_agent.inventory import collect_machine_inventory
 from wipe_agent.sys_probe import SystemProbe
-from wipe_common.enums import MediaType, PrecheckStatus
-from wipe_common.schemas import (
-    AgentHeartbeatRequest,
-    AgentRegisterRequest,
-    AgentRegisterResponse,
-    PreExecVerifyRequest,
-    SignedAuthorizationEnvelope,
-)
 
 logger = logging.getLogger("wipe_agent")
 
@@ -205,7 +206,7 @@ class AgentDaemon:
                     task_id=self.registration.task_id,
                     boot_id=self.boot_id,
                     phase="POLLING_AUTHORIZATION",
-                    client_time_utc=datetime.now(timezone.utc),
+                    client_time_utc=datetime.now(UTC),
                 )
             )
             poll_resp = self.client.poll_authorization(
@@ -259,7 +260,7 @@ class AgentDaemon:
                         observed_precheck_status=obs_precheck,
                         client_verified_ok=False,
                         abort_reason=str(abort_err),
-                        client_time_utc=datetime.now(timezone.utc),
+                        client_time_utc=datetime.now(UTC),
                     )
                 )
             except ServerUnreachableError:
@@ -286,7 +287,7 @@ class AgentDaemon:
             observed_precheck_status=permit.target_disk.precheck_status,
             client_verified_ok=True,
             abort_reason="",
-            client_time_utc=datetime.now(timezone.utc),
+            client_time_utc=datetime.now(UTC),
         )
         try:
             server_ack = self.client.report_pre_exec_verification(verify_req)

@@ -9,11 +9,18 @@ import type {
   StatsOverview,
 } from "./types";
 
+function withCacheBuster(path: string): string {
+  const sep = path.includes("?") ? "&" : "?";
+  return `${path}${sep}t=${Date.now()}`;
+}
+
 async function apiFetch<T>(
   path: string,
   token: string | null,
   init: RequestInit = {}
 ): Promise<T> {
+  const method = (init.method || "GET").toUpperCase();
+  const targetUrl = method === "GET" ? withCacheBuster(path) : path;
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(init.headers as Record<string, string> | undefined),
@@ -21,12 +28,23 @@ async function apiFetch<T>(
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(path, { ...init, headers });
+  const res = await fetch(targetUrl, {
+    ...init,
+    cache: "no-store",
+    headers,
+  });
   if (!res.ok) {
     let detail = `HTTP ${res.status}`;
     try {
-      const errBody = await res.json();
-      detail = errBody.detail || JSON.stringify(errBody);
+      const rawText = await res.text();
+      if (rawText) {
+        try {
+          const errBody = JSON.parse(rawText);
+          detail = errBody.detail || JSON.stringify(errBody);
+        } catch {
+          detail = `HTTP ${res.status}: ${rawText.slice(0, 120)}`;
+        }
+      }
     } catch {
       // keep status text
     }
@@ -148,7 +166,10 @@ export const rollbackImageApi = (token: string, version: string, reason: string)
   });
 
 export async function downloadWithAuth(path: string, token: string, filename: string): Promise<void> {
-  const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` } });
+  const res = await fetch(withCacheBuster(path), {
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${token}` },
+  });
   if (!res.ok) throw new Error(`导出失败 (HTTP ${res.status})`);
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
@@ -159,9 +180,15 @@ export async function downloadWithAuth(path: string, token: string, filename: st
   URL.revokeObjectURL(url);
 }
 
-export function connectDashboardWS(onEvent: (evt: { type: string; payload: unknown }) => void, onStatus: (connected: boolean) => void) {
+export function connectDashboardWS(
+  token: string,
+  onEvent: (evt: { type: string; payload: unknown }) => void,
+  onStatus: (connected: boolean) => void
+) {
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  const ws = new WebSocket(`${proto}//${window.location.host}/api/v1/ws/dashboard`);
+  const ws = new WebSocket(
+    `${proto}//${window.location.host}/api/v1/ws/dashboard?token=${encodeURIComponent(token)}`
+  );
   ws.onopen = () => onStatus(true);
   ws.onclose = () => onStatus(false);
   ws.onerror = () => onStatus(false);
