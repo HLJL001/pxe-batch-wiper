@@ -42,6 +42,7 @@ class MockSystemProbe:
     smartctl_i: dict[str, str] = field(default_factory=dict)
     smartctl_h: dict[str, str] = field(default_factory=dict)
     nvme_id_ctrl: dict[str, str] = field(default_factory=dict)
+    nvme_sanitize_log: dict[str, str] = field(default_factory=dict)
     hdparm_i: dict[str, str] = field(default_factory=dict)
     sysfs_files: dict[str, str] = field(default_factory=dict)
     sysfs_links: dict[str, str] = field(default_factory=dict)
@@ -72,6 +73,11 @@ class MockSystemProbe:
                 if dev in self.nvme_id_ctrl:
                     return CommandResult(0, self.nvme_id_ctrl[dev], "")
                 return CommandResult(1, "", f"nvme id-ctrl failed for {dev}")
+            if args and args[0] == "sanitize-log":
+                dev = args[-1]
+                if dev in self.nvme_sanitize_log:
+                    return CommandResult(0, self.nvme_sanitize_log[dev], "")
+                return CommandResult(0, json.dumps({"sstat": 1, "sprog": 65535}), "")
         if binary == "hdparm":
             if args == ["-V"]:
                 return CommandResult(0, "hdparm v9.65\n", "")
@@ -243,6 +249,7 @@ def server_harness(tmp_path: Path):
     db_file = tmp_path / "wipe_m3_test.db"
     settings = ServerSettings(
         database_url=f"sqlite:///{db_file}",
+        archive_root=tmp_path / "archive",
         auth_signing_private_key_pem=priv_pem.decode("utf-8"),
         auth_signing_public_key_pem=pub_pem.decode("utf-8"),
         jwt_secret_key="test-jwt-secret-key-not-for-prod-1234567890",

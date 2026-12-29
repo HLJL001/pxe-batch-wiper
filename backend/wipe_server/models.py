@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from sqlalchemy import (
     Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     String,
@@ -115,6 +116,8 @@ class DiskSubtask(Base):
     expected_disposition: Mapped[str] = mapped_column(String(64), nullable=False)
     precheck_notes_json: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    progress_percent: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    progress_message: Mapped[str] = mapped_column(String(256), default="", nullable=False)
     failure_reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
 
@@ -196,3 +199,121 @@ class ImageRelease(Base):
     manifest_json: Mapped[str] = mapped_column(Text, nullable=False)
     signature: Mapped[str] = mapped_column(Text, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class DiskReport(Base):
+    """PRD §7.1, §8.4, F05, F08, F21, F27 — Per-disk immutable archived erasure certificate."""
+
+    __tablename__ = "disk_reports"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    task_id: Mapped[str] = mapped_column(ForeignKey("machine_tasks.id"), nullable=False, index=True)
+    subtask_id: Mapped[str] = mapped_column(ForeignKey("disk_subtasks.id"), nullable=False, index=True)
+    asset_tag: Mapped[str] = mapped_column(String(128), default="", nullable=False, index=True)
+    machine_serial: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    machine_model: Mapped[str] = mapped_column(String(128), default="", nullable=False)
+    disk_model: Mapped[str] = mapped_column(String(128), default="", nullable=False)
+    disk_serial: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    disk_size_bytes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    disk_transport: Mapped[str] = mapped_column(String(32), default="", nullable=False)
+    media_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    wipe_method: Mapped[str] = mapped_column(String(64), nullable=False)
+    wipe_parameters_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    started_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    finished_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    duration_seconds: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    execution_result: Mapped[str] = mapped_column(String(32), nullable=False)
+    verification_passed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    verification_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    failure_reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    disposition: Mapped[str] = mapped_column(String(64), nullable=False)
+    operator_username: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    reviewer_username: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    approver_username: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    shredos_version: Mapped[str] = mapped_column(String(64), default="unknown", nullable=False)
+    agent_version: Mapped[str] = mapped_column(String(64), default="unknown", nullable=False)
+    tool_version: Mapped[str] = mapped_column(String(64), default="unknown", nullable=False)
+    client_time_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    server_archived_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    raw_log_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    raw_log_path: Mapped[str] = mapped_column(Text, nullable=False)
+    raw_log_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    report_archive_path: Mapped[str] = mapped_column(Text, nullable=False)
+    canonical_report_json: Mapped[str] = mapped_column(Text, nullable=False)
+    report_sha256: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    signature: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    signature_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    quarantined: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+
+
+class Alert(Base):
+    """PRD F09, F24, §9 — Operational & Security Alerts."""
+
+    __tablename__ = "alerts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    created_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    category: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    task_id: Mapped[str] = mapped_column(String(64), default="", nullable=False, index=True)
+    subtask_id: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    machine_serial: Mapped[str] = mapped_column(String(128), default="", nullable=False)
+    disk_serial: Mapped[str] = mapped_column(String(128), default="", nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    acknowledged: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    acknowledged_by: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    acknowledged_at_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class HardwareCompatibility(Base):
+    """PRD F19, §10.4 — Machine & Disk Compatibility Database."""
+
+    __tablename__ = "hardware_compatibility"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    brand: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    full_model: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    device_category: Mapped[str] = mapped_column(String(32), default="DESKTOP", nullable=False)
+    bios_version: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    boot_settings: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    nic_model: Mapped[str] = mapped_column(String(128), default="", nullable=False)
+    nic_driver: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    pxe_adapter_notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    pxe_result: Mapped[str] = mapped_column(String(32), default="PASS", nullable=False)
+    storage_controller_mode: Mapped[str] = mapped_column(String(32), default="AHCI", nullable=False)
+    disk_model: Mapped[str] = mapped_column(String(128), default="", nullable=False)
+    disk_firmware: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    disk_media_type: Mapped[str] = mapped_column(String(32), default="", nullable=False)
+    precheck_conclusion: Mapped[str] = mapped_column(String(64), default="PASS", nullable=False)
+    overall_conclusion: Mapped[str] = mapped_column(String(32), default="SUPPORTED", nullable=False)
+    known_issues: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    workaround: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    tested_by: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    updated_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class SchedulerState(Base):
+    """PRD F23, §5.3 — Persistent Concurrency Scheduler Configuration."""
+
+    __tablename__ = "scheduler_state"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    max_concurrent_devices: Mapped[int] = mapped_column(Integer, default=24, nullable=False)
+    paused: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    updated_by: Mapped[str] = mapped_column(String(64), default="system", nullable=False)
+    updated_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class ExternalPushRecord(Base):
+    """PRD F10, F25 — Outbound OA / Unified Ops Platform Report Push Ledger."""
+
+    __tablename__ = "external_push_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    report_id: Mapped[str] = mapped_column(ForeignKey("disk_reports.id"), nullable=False, index=True)
+    target_endpoint: Mapped[str] = mapped_column(String(256), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)  # QUEUED / SENT / FAILED / SIMULATED
+    http_status: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    response_summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    pushed_by: Mapped[str] = mapped_column(String(64), nullable=False)
+    pushed_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

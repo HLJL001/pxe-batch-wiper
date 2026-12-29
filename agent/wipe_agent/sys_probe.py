@@ -96,7 +96,7 @@ def validate_readonly_command(cmd: Sequence[str]) -> None:
                 f"hdparm 只读阶段仅允许 {sorted(allowed_hdparm)}，拦截: {cmd!r}"
             )
     if binary == "nvme":
-        allowed_nvme_sub = {"id-ctrl", "id-ns", "list", "smart-log", "version", "--version"}
+        allowed_nvme_sub = {"id-ctrl", "id-ns", "list", "smart-log", "sanitize-log", "version", "--version"}
         if not args or args[0] not in allowed_nvme_sub:
             raise DestructiveCommandBlockedError(
                 f"nvme 只读阶段仅允许 {sorted(allowed_nvme_sub)}，拦截: {cmd!r}"

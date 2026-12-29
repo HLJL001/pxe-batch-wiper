@@ -73,6 +73,74 @@ class DryRunM3Executor:
         )
 
 
+class M4LiveExecutorAdapter:
+    """M4 live execution pipeline: wipe -> independent verify -> local spool -> upload & archive check."""
+
+    def __init__(
+        self,
+        *,
+        real_executor,
+        client: ControlServerClient,
+        spool,
+        boot_id: str,
+        poweroff_fn=None,
+    ) -> None:
+        self.real_executor = real_executor
+        self.client = client
+        self.spool = spool
+        self.boot_id = boot_id
+        self.poweroff_fn = poweroff_fn
+
+    def execute_verified_wipe(self, permit: VerifiedExecutionPermit) -> ExecutionOutcome:
+        from wipe_agent.reporter import build_disk_report_request
+
+        p = permit.envelope.payload
+        exec_data = self.real_executor.execute_and_verify(permit)
+        report_req = build_disk_report_request(
+            permit=permit,
+            result=exec_data,
+            boot_id=self.boot_id,
+        )
+        # Always persist locally BEFORE attempting network upload (PRD §5.4)
+        self.spool.save_pending(report_req)
+
+        try:
+            upload_resp = self.client.upload_disk_report(report_req)
+            if upload_resp.archived:
+                self.spool.mark_uploaded(p.subtask_id)
+                # PRD §5.1.14: ONLY power off when server confirms ALL target disks succeeded & archived
+                if upload_resp.allow_poweroff and self.poweroff_fn is not None:
+                    self.poweroff_fn()
+                return ExecutionOutcome(
+                    subtask_id=p.subtask_id,
+                    disk_serial=p.disk_serial,
+                    executed=True,
+                    dry_run=False,
+                    reason="擦除、结果验证与服务端签章归档全部完成"
+                    if exec_data.succeeded
+                    else f"擦除失败已归档告警: {exec_data.failure_reason}",
+                )
+            return ExecutionOutcome(
+                subtask_id=p.subtask_id,
+                disk_serial=p.disk_serial,
+                executed=True,
+                dry_run=False,
+                reason=f"报告未完成归档（保留本地副本待排查）: {upload_resp.message}",
+            )
+        except ServerUnreachableError as exc:
+            logger.error(
+                "Report upload failed due to network error; retained safely in spool for retry: %s",
+                exc,
+            )
+            return ExecutionOutcome(
+                subtask_id=p.subtask_id,
+                disk_serial=p.disk_serial,
+                executed=True,
+                dry_run=False,
+                reason=f"报告上传暂失败，已保留本地暂存待网络恢复重传: {exc}",
+            )
+
+
 class AgentDaemon:
     """End-to-end M2+M3 Agent coordinator."""
 

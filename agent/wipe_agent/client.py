@@ -17,6 +17,11 @@ from wipe_common.schemas import (
     PreExecVerifyRequest,
     PreExecVerifyResponse,
 )
+from wipe_common.schemas_m4_m5 import (
+    DiskProgressUpdateRequest,
+    DiskReportUploadRequest,
+    DiskReportUploadResponse,
+)
 
 
 class ServerUnreachableError(RuntimeError):
@@ -109,3 +114,19 @@ class ControlServerClient:
             json=req.model_dump(mode="json"),
         )
         return PreExecVerifyResponse.model_validate(resp.json())
+
+    def report_progress(self, req: DiskProgressUpdateRequest) -> dict[str, Any]:
+        resp = self._request(
+            "POST",
+            "/api/v1/agent/progress",
+            json=req.model_dump(mode="json"),
+        )
+        return resp.json()
+
+    def upload_disk_report(self, req: DiskReportUploadRequest) -> DiskReportUploadResponse:
+        resp = self._request(
+            "POST",
+            "/api/v1/agent/reports/upload",
+            json=req.model_dump(mode="json"),
+        )
+        return DiskReportUploadResponse.model_validate(resp.json())

@@ -39,3 +39,7 @@ deploy/images/out/
 .vscode/
 .idea/
 *.swp
+
+# Frontend build
+web/node_modules/
+web/dist/

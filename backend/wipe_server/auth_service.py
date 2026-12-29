@@ -487,6 +487,14 @@ def authorize_task(
     ttl = min(req.ttl_seconds, settings.auth_token_ttl_seconds)
     expires_at = now + timedelta(seconds=ttl)
 
+    from wipe_server.scheduler import should_queue_new_authorization
+
+    must_queue, queue_reason = should_queue_new_authorization(
+        db, default_max=settings.max_concurrent_devices
+    )
+    target_disk_status = DiskSubtaskStatus.QUEUED if must_queue else DiskSubtaskStatus.AUTHORIZED
+    target_machine_status = MachineTaskStatus.QUEUED if must_queue else MachineTaskStatus.AUTHORIZED
+
     envelopes: list[SignedAuthorizationEnvelope] = []
     for decision in req.disks:
         st = subtask_by_id.get(decision.subtask_id)
@@ -572,10 +580,13 @@ def authorize_task(
         record_disk_transition(
             db,
             st,
-            DiskSubtaskStatus.AUTHORIZED,
+            target_disk_status,
             actor=actor.username,
             source="API",
-            reason=f"已签发一次性授权令牌 ({decision.wipe_method.value}, TTL={ttl}s)",
+            reason=(
+                f"已签发一次性授权令牌 ({decision.wipe_method.value}, TTL={ttl}s)"
+                + (f"；{queue_reason}" if must_queue else "")
+            ),
         )
         envelopes.append(SignedAuthorizationEnvelope(payload=payload, signature=sig))
 
@@ -584,10 +595,13 @@ def authorize_task(
     record_machine_transition(
         db,
         task,
-        MachineTaskStatus.AUTHORIZED,
+        target_machine_status,
         actor=actor.username,
         source="API",
-        reason=f"已对 {len(envelopes)} 块目标硬盘签发一次性授权 ({req.comment})",
+        reason=(
+            f"已对 {len(envelopes)} 块目标硬盘签发一次性授权 ({req.comment})"
+            + (f"；{queue_reason}" if must_queue else "")
+        ),
     )
 
     append_audit_log(
@@ -601,6 +615,7 @@ def authorize_task(
         details={
             "machine_serial": device.machine_serial,
             "disk_count": len(envelopes),
+            "queued": must_queue,
             "disks": [
                 {"subtask_id": e.payload.subtask_id, "disk_serial": e.payload.disk_serial, "method": e.payload.wipe_method.value}
                 for e in envelopes
@@ -638,6 +653,15 @@ def poll_authorizations_for_agent(
             server_time_utc=now,
             envelopes=[],
             reason="任务已被授权管理员终止",
+        )
+
+    if task.status == MachineTaskStatus.QUEUED.value:
+        return AgentAuthPollResponse(
+            authorized=False,
+            machine_status=MachineTaskStatus.QUEUED,
+            server_time_utc=now,
+            envelopes=[],
+            reason="任务在并发调度队列中等待槽位，暂不下发执行令牌 (PRD §5.3)",
         )
 
     tokens = list(
@@ -899,5 +923,8 @@ def terminate_task(
         outcome="SUCCESS",
         details={"reason": req.reason, "revoked_tokens": len(tokens)},
     )
+    from wipe_server.scheduler import promote_queued_tasks
+
+    promote_queued_tasks(db, actor="scheduler")
     db.commit()
     return task

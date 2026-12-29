@@ -26,3 +26,10 @@ class ServerSettings(BaseSettings):
     auth_token_ttl_seconds: int = 600
     clock_skew_tolerance_seconds: int = 30
     require_separate_reviewer_and_approver: bool = True
+
+    # M4/M5: WORM report archive & OA/ITSM outbound push connector
+    archive_root: Path = Path("/var/lib/pxe-batch-wiper/archive")
+    oa_push_url: str = ""
+    oa_push_bearer_token: str = ""
+    oa_push_hmac_secret: str = ""
+    static_web_dir: Path | None = None

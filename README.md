@@ -1,7 +1,7 @@
 # 网启批量数据擦除平台 (PXE Batch Data Wiping Platform)
 
 > 严格依据《网启批量数据擦除平台：整体思路与落地 PRD (V0.3)》开发。  
-> **当前交付里程碑：M1–M3（网启与双网口隔离 + 硬件识别与只读预检测 + 防误擦安全授权与控制层闭环）**。
+> **当前交付版本：v0.5.0（M1–M5 全阶段核心功能闭环完成，已具备进入 M6 实机兼容性与安全测试条件）**。
 
 ## 安全底线（PRD §14）
 
@@ -17,48 +17,40 @@ pxe-batch-wiper/
 │   ├── pki/                     #   内部 CA / 服务端 TLS / Agent mTLS / Ed25519 授权签章密钥生成脚本
 │   └── images/                  #   ShredOS 内核校验组装脚本、F15 启动完整性钩子、签名 agent-overlay.cpio.gz 打包脚本
 ├── shared/wipe_common/          # 共享数据契约、5 角色/双层状态机枚举、Ed25519 加密与策略守卫 (PRD §6.3)
-├── agent/wipe_agent/            # [M2+M3] ShredOS 客户端 Agent：F15 完整性校验、只读命令白名单、7 类介质识别、预检测、7 重防误擦校验器
-├── backend/wipe_server/         # [M3] FastAPI + PostgreSQL 控制层：设备注册、5 角色 RBAC、复核/授权分离、一次性防重放令牌、哈希链审计日志
-├── tests/                       # M1–M3 自动化单元、防误擦安全、越权审计与 24 台并发压测套件
-└── docs/                        # PRD 原件与 M1/M2/M3 部署、策略及高风险代码人工审查文档
+├── agent/wipe_agent/            # [M2–M4] ShredOS 客户端 Agent：F15 完整性校验、只读命令白名单、7 类介质识别、预检测、7 重防误擦校验器、受权执行器、多维验证器与本地暂存重传
+├── backend/wipe_server/         # [M3–M5] FastAPI + PostgreSQL 控制层：5 角色 RBAC、复核/授权分离、一次性防重放令牌、WORM 归档与哈希隔离、PDF/JSON/CSV 导出、并发调度队列、WebSocket 推送、兼容性库、镜像回滚、OA 推送与哈希链审计
+├── web/                         # [M5] React 19 + TypeScript + Vite WebSocket 实时安全管控看板
+├── tests/                       # M1–M5 全量单元、安全防误擦、越权审计、哈希隔离、WebSocket 与 24 台并发压测套件
+└── docs/                        # PRD 原件与 M1/M2/M3/M4-M5 架构及高风险代码人工审查文档
 ```
 
-## M1–M3 交付能力清单
+## M1–M5 交付能力清单
 
 | 阶段 | PRD 对应项 | 核心交付内容 |
 | --- | --- | --- |
-| **M1 网启与网络隔离** | F01, F15, §4.1–4.4, §8.2 | Debian 双网口 `sysctl` + `nftables` 零转发隔离、`verify_network_isolation.sh` 综合自检、`dnsmasq` ProxyDHCP/UEFI64 (`snponly.efi`) 仅绑定擦除网口、无 `--autonuke` 安全 `boot.ipxe`、Nginx 24 台并发限流镜像分发 + 擦除网口强制 mTLS / 业务网口禁调 Agent API、PKI 生成与 Ed25519 签名镜像清单 (`manifest.json`) 校验 |
-| **M2 硬件识别与只读预检测** | F02, F11, F12, §6.1–6.3 | 强制只读命令白名单 `sys_probe.py`（架构级拦截所有破坏性命令）；多源交叉识别 7 类介质（`SATA_HDD` / `SATA_SSD` / `NVME_SSD` / `SAS_*` / `RAID_OR_VIRTUAL` / `USB_REMOVABLE` / `UNKNOWN`）+ 冲突与重复序列号降级；非破坏性 NVMe Sanitize/Format、SATA ATA Security/Frozen、HDD 能力预检测；**SSD 不支持安全擦除严禁降级为软件覆写** |
-| **M3 Agent 与安全授权** | F03, F07, F13, F14, F16, F22, §3, §5.2, §8.1 | FastAPI + PostgreSQL 两级任务模型（14 整机状态 + 11 硬盘子任务状态 + 全状态流转账本）；5 角色强制隔离（操作员/复核人员/授权管理员/系统管理员/审计员，越权操作拒绝并落盘防篡改 SHA-256 哈希链审计日志）；复核与授权分离；Ed25519 一次性防重放签名令牌；客户端 7 重防误擦校验器（含执行前二次实时盘点、硬盘清单变化中止、断网安全等待、跨重启 `boot_id` 防重放） |
+| **M1 网启与网络隔离** | F01, F15, §4.1–4.4, §8.2 | Debian 双网口 `sysctl` + `nftables` 零转发隔离、`verify_network_isolation.sh` 综合自检、`dnsmasq` ProxyDHCP/UEFI64 (`snponly.efi`) 仅绑定擦除网口、无 `--autonuke` 安全 `boot.ipxe`、Nginx 24 台并发限流镜像分发 + 擦除网口强制 mTLS / 业务网口禁调 Agent API、PKI 生成与 Ed25519 签名镜像清单校验 |
+| **M2 硬件识别与只读预检测** | F02, F11, F12, §6.1–6.3 | 强制只读命令白名单 `sys_probe.py`；多源交叉识别 7 类介质 + 冲突/缺失/重复序列号自动降级；非破坏性 NVMe Sanitize/Format、SATA ATA Security/Frozen、HDD 预检测；**SSD 严禁降级软件覆写** |
+| **M3 Agent 与安全授权** | F03, F07, F13, F14, F16, F22 | 5 角色强制隔离（越权拒绝写入 SHA-256 哈希链审计日志）；复核与授权分离；Ed25519 一次性防重放签名令牌；客户端 7 重防误擦闸门（含执行前现场二次盘点与物理盘快照一致性检查、`boot_id` 跨重启防重放、断网安全等待） |
+| **M4 擦除执行与报告归档** | F04, F05, F08, F09, F17, F18, F21 | 仅凭 `VerifiedExecutionPermit` 触发的 `RealWipeExecutor`（HDD `nwipe dodshort` / NVMe `sanitize` & `format` / SATA `hdparm` + 受控 Frozen 处理）；多维独立结果验证（绝不单凭退出码 0 判成功）；本地断网暂存与幂等重传；服务端 WORM 只读归档 + Ed25519 签章 + 哈希异常隔离与 `CRITICAL` 告警 + PDF/JSON/CSV 导出 + 受控重试 + 全盘归档成功方允许关机 |
+| **M5 管理平台与实时看板** | F06, F10, F19, F20, F23–F27 | `WS /api/v1/ws/dashboard` 实时推送；可配置并发调度队列（默认 24 台、暂停/恢复、槽位释放自动晋升）；批量授权容错下发；机型兼容性数据库；镜像版本审批回滚；告警确认；统计分析与设备历史追溯；OA/运维平台出站推送接口；React 19 + TypeScript 企业级管控看板 |
 
 ## 快速开发与测试
 
 ```bash
-# 1. 创建虚拟环境并安装依赖
+# 1. 安装后端/Agent 依赖并运行 M1–M5 全量自动化测试
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
-
-# 2. 运行 M1–M3 全量自动化测试（含安全、越权、防误擦与 24 台并发测试）
 .venv/bin/pytest -v
+
+# 2. 构建 M5 React + TypeScript 管理看板
+cd web && npm install && npm run build && cd ..
 
 # 3. 本地演练生成内部 PKI 与签名 Agent 叠加层 (agent-overlay.cpio.gz)
 bash deploy/pki/generate_pki.sh deploy/pki/out
 bash deploy/images/build_agent_overlay.sh
-
-# 4. 本地只读硬件盘点测试（不会对磁盘产生任何写入）
-PYTHONPATH=shared:agent .venv/bin/python3 -m wipe_agent.cli inventory
 ```
 
-## Debian 生产/测试服务器部署（M1）
+## 下一阶段（M6–M7 实机验证与上线准入）
 
-```bash
-sudo mkdir -p /etc/pxe-batch-wiper
-sudo cp .env.example /etc/pxe-batch-wiper/.env
-# 编辑 /etc/pxe-batch-wiper/.env 配置双网口 (WIPE_IFACE / BIZ_IFACE) 与 PostgreSQL 连接
-sudo bash deploy/debian/install_debian_pxe.sh /etc/pxe-batch-wiper/.env
-```
-
-## 后续里程碑规划
-
-- **M4 擦除执行与报告**：挂载 `WipeExecutor` 实机执行器（`nwipe dodshort`、`nvme sanitize/format`、`hdparm --security-erase`）、受控解冻校验、擦除结果验证、逐盘 PDF/JSON/CSV 报告与 Ed25519 签章归档。
-- **M5 管理平台与看板**：React + TypeScript + WebSocket 实时监控看板（≤10s 延迟）、批量下发、24 台并发调度队列、机型兼容性数据库（F19）、镜像回滚（F20）与 OA/运维平台对接接口（F10/F25）。
+- 按 [docs/M3_SECURITY_AUTH_REVIEW.md](docs/M3_SECURITY_AUTH_REVIEW.md) 完成高风险模块独立人工代码审查。
+- 在 Debian 双网口测试机部署 M1 并使用不含重要数据的主力测试机型（联想 P900c、HP 680/800 G9 及笔记本）开展 M6 实机兼容性、三类硬盘擦除、断网断电与 24 台实机并发压测，将结果录入 F19 机型兼容性数据库。
