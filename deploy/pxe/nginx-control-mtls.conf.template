@@ -1,0 +1,70 @@
+# ==============================================================================
+# PRD §4.2 & §8.2: 控制层双网口 HTTPS 反向代理隔离配置 (Nginx)
+#   1. 擦除网口 (__WIPE_SERVER_IP__:8443): 强制双向 TLS (mTLS)，仅放行 Agent 接口与镜像清单
+#   2. 业务网口 (__BIZ_SERVER_IP__:443): HTTPS 管理/审计入口，严禁暴露 Agent 擦除控制接口
+# ==============================================================================
+
+upstream wipe_control_backend {
+    server 127.0.0.1:8000;
+    keepalive 32;
+}
+
+# --- 1. 擦除网口: Agent 专用 mTLS 通道 ---
+server {
+    listen __WIPE_SERVER_IP__:8443 ssl;
+    server_name _;
+
+    ssl_certificate     /etc/pxe-batch-wiper/pki/wipe-server.crt;
+    ssl_certificate_key /etc/pxe-batch-wiper/pki/wipe-server.key;
+    ssl_client_certificate /etc/pxe-batch-wiper/pki/ca.crt;
+    ssl_verify_client on;
+    ssl_verify_depth 2;
+    ssl_protocols TLSv1.3 TLSv1.2;
+    ssl_prefer_server_ciphers on;
+
+    access_log /var/log/nginx/wipe-agent-mtls-access.log;
+    error_log  /var/log/nginx/wipe-agent-mtls-error.log warn;
+
+    # 仅开放最小权限接口集给客户端 Agent
+    location ~ ^/api/v1/(agent/|images/manifest$|health$) {
+        proxy_pass http://wipe_control_backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Client-Cert-DN $ssl_client_s_dn;
+        proxy_set_header X-Client-Cert-Verify $ssl_client_verify;
+        proxy_set_header X-Ingress-Zone "wipe_nic";
+        proxy_read_timeout 30s;
+    }
+
+    # 擦除网口禁止调用管理审批/复核/用户管理接口
+    location / {
+        return 403 '{"detail":"Forbidden on wipe interface"}';
+    }
+}
+
+# --- 2. 业务网口: 管理看板 / 复核授权 / 审计查询专用 HTTPS 通道 ---
+server {
+    listen __BIZ_SERVER_IP__:443 ssl;
+    server_name _;
+
+    ssl_certificate     /etc/pxe-batch-wiper/pki/biz-server.crt;
+    ssl_certificate_key /etc/pxe-batch-wiper/pki/biz-server.key;
+    ssl_protocols TLSv1.3 TLSv1.2;
+    ssl_prefer_server_ciphers on;
+
+    access_log /var/log/nginx/biz-admin-access.log;
+    error_log  /var/log/nginx/biz-admin-error.log warn;
+
+    # 业务网口严禁访问 Agent 注册/心跳/拉取授权接口 (PRD §4.2)
+    location /api/v1/agent/ {
+        return 403 '{"detail":"Agent control API is forbidden on business interface"}';
+    }
+
+    location / {
+        proxy_pass http://wipe_control_backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Ingress-Zone "biz_nic";
+        proxy_read_timeout 60s;
+    }
+}

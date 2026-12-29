@@ -1,0 +1,44 @@
+#!ipxe
+# ==============================================================================
+# PRD V0.3 (§4.1, §4.3, §4.4, §8.1.1, F01, F15)
+# 网启批量数据擦除平台 — 安全 iPXE 引导脚本模板
+#
+# 安全铁律：
+#   1. 严禁包含 --autonuke 或任何绕过服务端授权的自动擦除参数！
+#   2. 客户端启动后仅进入只读盘点与预检测模式，必须经服务端授权 + 本地二次校验后才允许擦除。
+#   3. 沿用已实机验证的 UEFI/BIOS 兼容参数：使用 console=tty0，严禁强制 vga=791 或 console=tty3。
+#   4. 通过 initrd --name agent-overlay.cpio.gz + initrd=agent-overlay.cpio.gz 注入受签名校验的 Agent。
+# ==============================================================================
+
+set http_base http://__WIPE_SERVER_IP__:8080
+set api_base https://__WIPE_SERVER_IP__:8443
+
+echo ========================================================================
+echo   PXE Batch Data Wiping Platform — Secure Read-Only Boot (PRD V0.3)
+echo   Platform : ${platform}   |  MAC : ${net0/mac}   |  IP : ${net0/ip}
+echo   Serial   : ${serial}     |  UUID: ${uuid}
+echo   Policy   : DEFAULT NO-WIPE (Server Authorization Required)
+echo ========================================================================
+
+:fetch_overlay
+echo [1/3] Downloading signed Agent Overlay (agent-overlay.cpio.gz)...
+initrd --name agent-overlay.cpio.gz ${http_base}/images/current/agent-overlay.cpio.gz || goto retry_fetch
+
+echo [2/3] Downloading ShredOS Kernel (bzImage)...
+kernel ${http_base}/images/current/bzImage initrd=agent-overlay.cpio.gz console=tty0 shredos_lang=zh_CN wipe_mode=readonly_inventory wipe_server=${api_base} wipe_http=${http_base} wipe_mac=${net0/mac:uristring} wipe_sn=${serial:uristring} wipe_uuid=${uuid:uristring} wipe_platform=${platform:uristring} || goto retry_fetch
+
+echo [3/3] Booting ShredOS in Secure Read-Only Inventory Mode...
+boot || goto boot_error
+exit
+
+:retry_fetch
+echo [WARN] Image download failed or server busy (24-host concurrency backoff). Retrying in 5s...
+imgfree
+sleep 5
+goto fetch_overlay
+
+:boot_error
+echo [ERROR] Kernel boot failed. Retrying in 8s (Ctrl+C for diagnostic shell)...
+imgfree
+sleep 8
+chain ${http_base}/pxe/boot.ipxe || shell

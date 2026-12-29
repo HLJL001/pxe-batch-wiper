@@ -1,0 +1,25 @@
+[Unit]
+Description=PXE Batch Data Wiping Platform — FastAPI Control Service (PRD V0.3)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=wipeapi
+Group=wipeapi
+WorkingDirectory=/opt/pxe-batch-wiper
+EnvironmentFile=/etc/pxe-batch-wiper/.env
+ExecStart=/opt/pxe-batch-wiper/.venv/bin/uvicorn wipe_server.app:create_app --factory --host 127.0.0.1 --port 8000 --workers 2
+Restart=on-failure
+RestartSec=3
+
+# Systemd 安全加固
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/pxe-batch-wiper /var/log/pxe-batch-wiper
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

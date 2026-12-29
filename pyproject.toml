@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pxe-batch-wiper"
+version = "0.3.0-m3"
+description = "网启批量数据擦除平台 (PXE Batch Data Wiping Platform) — M1-M3 Core (PXE, Agent Precheck, Anti-Miswipe Authorization)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "sqlalchemy>=2.0.30",
+    "psycopg2-binary>=2.9.9",
+    "pydantic>=2.8.0",
+    "pydantic-settings>=2.4.0",
+    "cryptography>=43.0.0",
+    "httpx>=0.27.0",
+    "PyJWT>=2.9.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+]
+
+[project.scripts]
+wipe-agent = "wipe_agent.cli:main"
+wipe-server = "wipe_server.app:run_cli"
+
+[tool.setuptools.packages.find]
+where = ["shared", "agent", "backend"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "shared", "agent", "backend"]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+asyncio_default_fixture_loop_scope = "function"

@@ -1,0 +1,47 @@
+# ==============================================================================
+# PRD §4.1, §4.2, F01: dnsmasq PXE/ProxyDHCP 配置模板
+# 严格仅监听擦除网口 (__WIPE_IFACE__)，绝不干扰业务网口
+# 支持 UEFI x86_64 (主力机型: 联想 P900c, HP 680/800 G9, 商用笔记本) 及 Legacy BIOS 兼容
+# ==============================================================================
+
+# 严禁在业务网口或其他网卡监听
+interface=__WIPE_IFACE__
+bind-interfaces
+except-interface=__BIZ_IFACE__
+port=0
+
+# 记录 DHCP/PXE 引导日志便于排障与审计
+log-dhcp
+log-facility=/var/log/pxe-batch-wiper/dnsmasq.log
+
+# --- DHCP 模式段 (由安装脚本按 WIPE_DHCP_MODE=proxy|standalone 渲染) ---
+# ProxyDHCP 模式 (默认，可与现有专网 DHCP 共存):
+#   dhcp-range=__WIPE_SERVER_IP__,proxy
+# Standalone 模式 (完全独立物理擦除局域网，由本机分配 IP):
+#   dhcp-range=__WIPE_DHCP_RANGE_START__,__WIPE_DHCP_RANGE_END__,255.255.255.0,1h
+__DHCP_RANGE_DIRECTIVE__
+
+# 开启内置只读 TFTP 仅用于下发第一阶段 iPXE 引导程序 (snponly.efi / undionly.kpxe)
+# 95MB ShredOS 内核与 initrd 均通过 Nginx HTTP 高速分发
+enable-tftp=__WIPE_IFACE__
+tftp-root=/srv/pxe/tftp
+tftp-secure
+tftp-no-fail
+
+# 识别客户端架构与 iPXE 阶段 (RFC 4578)
+dhcp-match=set:efi-x86_64,option:client-arch,7
+dhcp-match=set:efi-x86_64,option:client-arch,9
+dhcp-match=set:bios,option:client-arch,0
+dhcp-userclass=set:ipxe,iPXE
+
+# 第一阶段：UEFI64 下发 snponly.efi，Legacy BIOS 下发 undionly.kpxe
+pxe-service=tag:!ipxe,X86-64_EFI,"PXE Batch Wiper (UEFI64 iPXE)",snponly.efi
+pxe-service=tag:!ipxe,BC_EFI,"PXE Batch Wiper (UEFI64 BC iPXE)",snponly.efi
+pxe-service=tag:!ipxe,x86PC,"PXE Batch Wiper (Legacy BIOS iPXE)",undionly.kpxe
+
+# 兼容部分 UEFI 固件直接读取 bootfile-name (Option 67)
+dhcp-boot=tag:!ipxe,tag:efi-x86_64,snponly.efi,,__WIPE_SERVER_IP__
+dhcp-boot=tag:!ipxe,tag:bios,undionly.kpxe,,__WIPE_SERVER_IP__
+
+# 第二阶段：进入 iPXE 后直接通过 HTTP 拉取安全引导脚本 (绝不经过 TFTP 传大镜像)
+dhcp-boot=tag:ipxe,http://__WIPE_SERVER_IP__:8080/pxe/boot.ipxe

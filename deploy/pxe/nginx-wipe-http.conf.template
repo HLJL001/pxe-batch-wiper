@@ -1,0 +1,46 @@
+# ==============================================================================
+# PRD §4.1, §4.3: 擦除网口专用 HTTP 镜像分发服务 (Nginx)
+# 严格仅绑定擦除网口 IP (__WIPE_SERVER_IP__:8080)，配合并发/速率控制缓解 24 台同时拉取拥塞
+# ==============================================================================
+
+limit_conn_zone $binary_remote_addr zone=pxe_per_client:10m;
+limit_conn_zone $server_name zone=pxe_total_dl:10m;
+
+server {
+    listen __WIPE_SERVER_IP__:8080;
+    server_name _;
+
+    access_log /var/log/nginx/pxe-http-access.log;
+    error_log  /var/log/nginx/pxe-http-error.log warn;
+
+    root /srv/pxe/http;
+    autoindex off;
+
+    # 仅允许 GET/HEAD 只读请求
+    if ($request_method !~ ^(GET|HEAD)$) {
+        return 405;
+    }
+
+    # iPXE 启动脚本（小文件，禁用缓存保证版本切换即时生效）
+    location /pxe/ {
+        add_header Cache-Control "no-store";
+        limit_conn pxe_per_client 4;
+    }
+
+    # ShredOS 内核与 Agent 叠加层（95MB+ 大文件：开启 sendfile + 24 台并发限流平滑）
+    location /images/current/ {
+        sendfile on;
+        tcp_nopush on;
+        open_file_cache max=32 inactive=60s;
+        # 单客户端最多 2 并发；单连接默认 40MB/s 避免少数客户端打满千兆口导致其余超时
+        limit_conn pxe_per_client 2;
+        limit_conn pxe_total_dl 32;
+        limit_rate 40m;
+    }
+
+    # 严禁暴露任何未审批的 staging 目录
+    location /images/staging/ {
+        deny all;
+        return 403;
+    }
+}
